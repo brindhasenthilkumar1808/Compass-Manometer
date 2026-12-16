@@ -11,6 +11,7 @@ export function createRig(id, x, y, leftPressure, rightPressure) {
     targetAngle: 0,
     stableFor: 0,
     completed: false,
+    rewarded: false,
   };
 }
 

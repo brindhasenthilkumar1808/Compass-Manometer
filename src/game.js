@@ -22,6 +22,8 @@ export class Game {
     this.network = createTankNetwork(this.rig);
     this.timeRemaining = 150;
     this.timeExpired = false;
+    this.combo = 0;
+    this.rewardFlash = 0;
     this.needleKeys = new Set();
     this.draggingNeedle = false;
     this.navigation = new NavigationInput(canvas, this.player, (point) => this.isDialPoint(point));
@@ -44,6 +46,11 @@ export class Game {
     this.scene = "voyage";
     this.timeRemaining = 150;
     this.timeExpired = false;
+    this.combo = 0;
+    this.rewardFlash = 0;
+    this.rig.rewarded = false;
+    this.rig.completed = false;
+    this.rig.stableFor = 0;
     this.navigation.setActive(true);
     this.canvas.focus();
   }
@@ -63,7 +70,14 @@ export class Game {
       const direction = Number(this.needleKeys.has("e")) - Number(this.needleKeys.has("q"));
       this.rig.needle = this.normalizeAngle(this.rig.needle + direction * delta * 1.8);
       equalizePressure(this.network, this.rig, delta);
-      updateRigStability(this.rig, delta);
+      const stability = updateRigStability(this.rig, delta);
+      this.rewardFlash = Math.max(0, this.rewardFlash - delta);
+      if (stability.completed && !this.rig.rewarded) {
+        this.rig.rewarded = true;
+        this.combo += 1;
+        this.timeRemaining += 12;
+        this.rewardFlash = 2;
+      }
     }
   }
 
@@ -117,6 +131,7 @@ export class Game {
     context.textAlign = "left";
     context.fillText("SAIL  WASD / ARROWS  ·  NEEDLE  Q / E OR DRAG", 36, 42);
     this.drawTimer(context);
+    this.drawCombo(context);
   }
 
   drawTimer(context) {
@@ -134,6 +149,28 @@ export class Game {
     context.fillStyle = this.timeRemaining <= 20 ? "#ee9c7b" : "#f0e7d2";
     context.font = "500 17px 'DM Mono', monospace";
     context.fillText(timeLabel, 45, 92);
+    context.restore();
+  }
+
+  drawCombo(context) {
+    if (this.combo < 1) return;
+    context.save();
+    context.fillStyle = "rgba(12, 31, 39, 0.82)";
+    context.beginPath();
+    context.roundRect(188, 57, 138, 44, 7);
+    context.fill();
+    context.fillStyle = "#d9b66f";
+    context.font = "9px 'DM Mono', monospace";
+    context.textAlign = "left";
+    context.fillText("CLEAN PASSES", 201, 73);
+    context.fillStyle = "#f0e7d2";
+    context.font = "500 17px 'DM Mono', monospace";
+    context.fillText(`× ${this.combo}`, 201, 92);
+    if (this.rewardFlash > 0) {
+      context.fillStyle = "#9bd0a3";
+      context.font = "500 12px 'DM Mono', monospace";
+      context.fillText("+12 SEC", 332, 84);
+    }
     context.restore();
   }
 

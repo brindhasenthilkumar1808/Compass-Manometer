@@ -39,6 +39,9 @@ export function drawManometer(context, rig, selected = true) {
   context.fillStyle = "rgba(234, 229, 210, 0.62)";
   context.font = "10px 'DM Mono', monospace";
   context.fillText("AZIMUTH REGULATOR", x + 20, y + 43);
+  context.fillStyle = rig.completed ? "#9bd0a3" : "rgba(234, 229, 210, 0.72)";
+  context.font = "9px 'DM Mono', monospace";
+  context.fillText(rig.completed ? "EQUILIBRIUM HELD" : "BALANCE THE COLUMNS", x + 20, y + 63);
 
   const centerX = x + width / 2;
   const dialY = y + 112;

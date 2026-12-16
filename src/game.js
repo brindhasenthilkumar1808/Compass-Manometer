@@ -4,6 +4,7 @@ import { NavigationInput } from "./input.js";
 import { createRig, drawManometer } from "./manometer.js";
 import { equalizePressure } from "./physics.js";
 import { createTankNetwork } from "./network.js";
+import { updateRigStability } from "./stability.js";
 
 export class Game {
   constructor(canvas) {
@@ -56,6 +57,7 @@ export class Game {
       const direction = Number(this.needleKeys.has("e")) - Number(this.needleKeys.has("q"));
       this.rig.needle = this.normalizeAngle(this.rig.needle + direction * delta * 1.8);
       equalizePressure(this.network, this.rig, delta);
+      updateRigStability(this.rig, delta);
     }
   }
 

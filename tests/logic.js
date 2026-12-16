@@ -9,6 +9,7 @@ import { LEVEL_ONE } from "../src/levels.js";
 import { AudioDirector } from "../src/audio.js";
 import { getEducationalLesson } from "../src/tutorial.js";
 import { NavigationInput } from "../src/input.js";
+import { getPressureWarning } from "../src/warnings.js";
 
 const results = document.querySelector("#results");
 const passed = [];
@@ -19,8 +20,8 @@ function assert(condition, message) {
 }
 
 function createTestRig(leftPressure, rightPressure, needle = 0) {
-  const left = { id: "A-L", pressure: leftPressure };
-  const right = { id: "A-R", pressure: rightPressure };
+  const left = { id: "A-L", label: "SOUND", pressure: leftPressure };
+  const right = { id: "A-R", label: "HARBOR", pressure: rightPressure };
   return {
     needle,
     tanks: { left, right },
@@ -72,6 +73,8 @@ try {
     getEducationalLesson(createTestRig(70, 30), 3, { valveOpen: true }, 2).term === "LINKED TANKS",
     "an open manifold explains cross-lane pressure sharing",
   );
+  assert(getPressureWarning(createTestRig(90, 50)).includes("NEAR LIMIT"), "high pressure triggers a warning");
+  assert(getPressureWarning(createTestRig(50, 8)).includes("LOW"), "low pressure triggers a warning");
 
   const stressedRig = createTestRig(100, 0);
   assert(updateTankDamage(stressedRig, 4), "sustained unsafe pressure triggers a blowout");
@@ -109,6 +112,19 @@ try {
   game.update(0.9);
   assert(game.combo === 1, "a completed Level 1 pass increments the combo");
   assert(game.timeRemaining > timeBeforePass, "a clean Level 1 pass extends the countdown");
+
+  const fullLevelOne = new Game(document.createElement("canvas"));
+  fullLevelOne.beginVoyage();
+  fullLevelOne.player.x = fullLevelOne.rig.x + 135;
+  fullLevelOne.player.y = fullLevelOne.rig.y + 170;
+  for (let stage = 0; stage < LEVEL_ONE.waves.length; stage += 1) {
+    fullLevelOne.rigs[0].tanks.left.pressure = 50;
+    fullLevelOne.rigs[0].tanks.right.pressure = 50;
+    fullLevelOne.update(0.9);
+    if (stage < LEVEL_ONE.waves.length - 1) fullLevelOne.update(1.5);
+  }
+  assert(fullLevelOne.scene === "level-clear", "all Level 1 soundings complete the full passage");
+  assert(fullLevelOne.combo === LEVEL_ONE.waves.length, "each Level 1 sounding adds a clean-pass combo");
 
   const pauseGame = new Game(document.createElement("canvas"));
   pauseGame.beginVoyage();
@@ -169,6 +185,14 @@ try {
   dualGame.rigs[1].tanks.right.pressure = 50;
   dualGame.update(0.9);
   assert(dualGame.combo === 1, "coordinated equilibrium completes the Level 2 pass");
+  dualGame.update(1.5);
+  for (const rig of dualGame.rigs) {
+    rig.tanks.left.pressure = 50;
+    rig.tanks.right.pressure = 50;
+  }
+  dualGame.update(0.9);
+  assert(dualGame.scene === "level-clear", "both Level 2 split-lane passages complete the game");
+  assert(dualGame.levelTwoComplete, "winning Level 2 records game completion");
 
   const timeoutGame = new Game(document.createElement("canvas"));
   timeoutGame.beginVoyage();

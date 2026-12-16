@@ -57,6 +57,7 @@ export class Game {
       (x, y) => isStormBlocked(this.storms, x, y),
     );
     window.addEventListener("keydown", (event) => {
+      if (event.repeat) return;
       if (event.key === "Escape" && (this.scene === "voyage" || this.scene === "paused")) {
         event.preventDefault();
         this.togglePause();
@@ -83,6 +84,7 @@ export class Game {
       this.audio.play("needle");
     });
     window.addEventListener("keyup", (event) => this.needleKeys.delete(event.key.toLowerCase()));
+    window.addEventListener("blur", () => this.needleKeys.clear());
     canvas.addEventListener("pointerdown", (event) => this.beginNeedleDrag(event));
     canvas.addEventListener("pointermove", (event) => this.moveNeedle(event));
     window.addEventListener("pointerup", () => { this.draggingNeedle = false; });

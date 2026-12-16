@@ -3,10 +3,11 @@ import { LOGICAL_HEIGHT, LOGICAL_WIDTH } from "./engine.js";
 const MOVEMENT_KEYS = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "w", "a", "s", "d"]);
 
 export class NavigationInput {
-  constructor(canvas, player, shouldIgnorePointer = () => false) {
+  constructor(canvas, player, shouldIgnorePointer = () => false, isBlocked = () => false) {
     this.canvas = canvas;
     this.player = player;
     this.shouldIgnorePointer = shouldIgnorePointer;
+    this.isBlocked = isBlocked;
     this.keys = new Set();
     this.active = false;
     this.target = null;
@@ -63,8 +64,11 @@ export class NavigationInput {
     }
 
     const speed = this.target ? 210 : 250;
-    this.player.x = Math.max(34, Math.min(LOGICAL_WIDTH - 34, this.player.x + horizontal * speed * delta));
-    this.player.y = Math.max(34, Math.min(LOGICAL_HEIGHT - 34, this.player.y + vertical * speed * delta));
+    const nextX = Math.max(34, Math.min(LOGICAL_WIDTH - 34, this.player.x + horizontal * speed * delta));
+    const nextY = Math.max(34, Math.min(LOGICAL_HEIGHT - 34, this.player.y + vertical * speed * delta));
+    if (this.isBlocked(nextX, nextY)) return;
+    this.player.x = nextX;
+    this.player.y = nextY;
     this.player.heading = Math.atan2(vertical, horizontal);
   }
 }

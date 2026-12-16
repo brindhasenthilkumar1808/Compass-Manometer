@@ -7,6 +7,7 @@ import { createTankNetwork } from "./network.js";
 import { updateRigStability } from "./stability.js";
 import { getPressureWarning } from "./warnings.js";
 import { updateTankDamage } from "./damage.js";
+import { createStormField, drawStormField, isStormBlocked, updateStormField } from "./storms.js";
 
 export class Game {
   constructor(canvas) {
@@ -22,13 +23,19 @@ export class Game {
     this.player = { x: 138, y: 481, heading: -0.5 };
     this.rig = createRig("A", 744, 156, 72, 26);
     this.network = createTankNetwork(this.rig);
+    this.storms = createStormField();
     this.timeRemaining = 150;
     this.timeExpired = false;
     this.combo = 0;
     this.rewardFlash = 0;
     this.needleKeys = new Set();
     this.draggingNeedle = false;
-    this.navigation = new NavigationInput(canvas, this.player, (point) => this.isDialPoint(point));
+    this.navigation = new NavigationInput(
+      canvas,
+      this.player,
+      (point) => this.isDialPoint(point),
+      (x, y) => isStormBlocked(this.storms, x, y),
+    );
     window.addEventListener("keydown", (event) => {
       if (this.scene !== "voyage" || !["q", "e"].includes(event.key.toLowerCase())) return;
       event.preventDefault();
@@ -60,6 +67,7 @@ export class Game {
   resetRun() {
     this.rig = createRig("A", 744, 156, 72, 26);
     this.network = createTankNetwork(this.rig);
+    this.storms = createStormField();
     this.timeRemaining = 150;
     this.timeExpired = false;
     this.combo = 0;
@@ -75,6 +83,7 @@ export class Game {
   update(delta) {
     this.navigation.update(delta);
     if (this.scene === "voyage") {
+      updateStormField(this.storms, delta);
       this.timeRemaining = Math.max(0, this.timeRemaining - delta);
       this.timeExpired = this.timeRemaining === 0;
       if (this.timeExpired) {
@@ -151,6 +160,7 @@ export class Game {
 
     const { context } = this;
     drawChart(context);
+    drawStormField(context, this.storms);
     drawManometer(context, this.rig);
     this.drawPlayer(context);
     context.fillStyle = "#f0e7d2";

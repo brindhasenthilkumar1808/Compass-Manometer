@@ -2,6 +2,7 @@ import { CanvasEngine, LOGICAL_HEIGHT, LOGICAL_WIDTH } from "./engine.js";
 import { drawChart } from "./chart.js";
 import { NavigationInput } from "./input.js";
 import { createRig, drawManometer } from "./manometer.js";
+import { equalizePressure } from "./physics.js";
 
 export class Game {
   constructor(canvas) {
@@ -52,6 +53,7 @@ export class Game {
     if (this.scene === "voyage") {
       const direction = Number(this.needleKeys.has("e")) - Number(this.needleKeys.has("q"));
       this.rig.needle = this.normalizeAngle(this.rig.needle + direction * delta * 1.8);
+      equalizePressure(this.rig, delta);
     }
   }
 

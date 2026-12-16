@@ -1,0 +1,91 @@
+import { updateTankDamage } from "../src/damage.js";
+import { equalizePressure, pressureDifference } from "../src/physics.js";
+import { updateRigStability } from "../src/stability.js";
+import { createStormField, isStormBlocked } from "../src/storms.js";
+import { Game } from "../src/game.js";
+
+const results = document.querySelector("#results");
+const passed = [];
+
+function assert(condition, message) {
+  if (!condition) throw new Error(message);
+  passed.push(`PASS ${message}`);
+}
+
+function createTestRig(leftPressure, rightPressure, needle = 0) {
+  const left = { id: "A-L", pressure: leftPressure };
+  const right = { id: "A-R", pressure: rightPressure };
+  return {
+    needle,
+    tanks: { left, right },
+    network: { links: [{ from: left, to: right, valveOpen: true, flowRate: 18 }] },
+    stableFor: 0,
+    completed: false,
+  };
+}
+
+try {
+  const balancingRig = createTestRig(72, 26);
+  const totalBefore = balancingRig.tanks.left.pressure + balancingRig.tanks.right.pressure;
+  equalizePressure(balancingRig.network, balancingRig, 0.5);
+  assert(balancingRig.tanks.left.pressure < 72, "aligned regulator lowers the high-pressure column");
+  assert(balancingRig.tanks.right.pressure > 26, "aligned regulator raises the low-pressure column");
+  assert(
+    Math.abs(balancingRig.tanks.left.pressure + balancingRig.tanks.right.pressure - totalBefore) < 0.001,
+    "equalization conserves pressure across linked tanks",
+  );
+
+  const misalignedRig = createTestRig(72, 26, Math.PI);
+  equalizePressure(misalignedRig.network, misalignedRig, 0.5);
+  assert(misalignedRig.tanks.left.pressure > 72, "misaligned regulator increases pressure imbalance");
+
+  const stableRig = createTestRig(50, 50);
+  updateRigStability(stableRig, 0.5);
+  assert(!stableRig.completed, "equilibrium must be held before a pass completes");
+  updateRigStability(stableRig, 0.4);
+  assert(stableRig.completed, "stable columns complete after the hold interval");
+
+  const stressedRig = createTestRig(100, 0);
+  assert(updateTankDamage(stressedRig, 4), "sustained unsafe pressure triggers a blowout");
+
+  const storms = createStormField();
+  assert(isStormBlocked(storms, 500, 403), "declination storm blocks its chart position");
+  assert(!isStormBlocked(storms, 138, 481), "clear starting waters remain navigable");
+
+  const game = new Game(document.querySelector("#test-canvas"));
+  game.beginVoyage();
+  const initialDifference = pressureDifference(game.rig);
+  game.update(0.5);
+  assert(
+    Math.abs(pressureDifference(game.rig) - initialDifference) < 0.001,
+    "Level 1 waits for the player to reach the pressure station",
+  );
+  game.player.x = game.rig.x + 135;
+  game.player.y = game.rig.y + 170;
+  game.rig.needle = 0;
+  game.update(0.2);
+  assert(pressureDifference(game.rig) < initialDifference, "station operation starts equalizing the Level 1 tanks");
+
+  game.rig.tanks.left.pressure = 50;
+  game.rig.tanks.right.pressure = 50;
+  game.rig.stableFor = 0;
+  game.rig.completed = false;
+  game.rig.rewarded = false;
+  const timeBeforePass = game.timeRemaining;
+  game.update(0.9);
+  assert(game.combo === 1, "a completed Level 1 pass increments the combo");
+  assert(game.timeRemaining > timeBeforePass, "a clean Level 1 pass extends the countdown");
+
+  const timeoutGame = new Game(document.createElement("canvas"));
+  timeoutGame.beginVoyage();
+  timeoutGame.timeRemaining = 0.01;
+  timeoutGame.update(0.05);
+  assert(timeoutGame.scene === "failed", "countdown expiry ends the current voyage");
+
+  results.textContent = `${passed.length} logic checks passed\n${passed.join("\n")}`;
+  document.body.dataset.testResult = "passed";
+} catch (error) {
+  results.textContent = `${passed.length} logic checks passed\nFAIL ${error.message}`;
+  document.body.dataset.testResult = "failed";
+  throw error;
+}

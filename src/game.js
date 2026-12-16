@@ -20,7 +20,6 @@ export class Game {
       throw new Error("This browser could not create a 2D canvas context.");
     }
 
-    this.engine = new CanvasEngine(canvas, this);
     this.scene = "title";
     this.player = { x: 138, y: 481, heading: -0.5 };
     this.rig = createRig("A", 744, 156, 72, 26);
@@ -48,6 +47,7 @@ export class Game {
     canvas.addEventListener("pointerdown", (event) => this.beginNeedleDrag(event));
     canvas.addEventListener("pointermove", (event) => this.moveNeedle(event));
     window.addEventListener("pointerup", () => { this.draggingNeedle = false; });
+    this.engine = new CanvasEngine(canvas, this);
   }
 
   start() {
@@ -88,8 +88,13 @@ export class Game {
   loadLevelStage() {
     const wave = this.level.waves[this.stageIndex];
     this.rig = createRig("A", 744, 156, wave.left, wave.right);
+    this.rig.needle = wave.needle;
     this.network = createTankNetwork(this.rig);
     this.tutorialPrompt = getTutorialPrompt(this.player, this.rig);
+  }
+
+  isAtPressureStation() {
+    return Math.hypot(this.player.x - (this.rig.x + 135), this.player.y - (this.rig.y + 170)) <= 230;
   }
 
   update(delta) {
@@ -109,6 +114,11 @@ export class Game {
       }
       const direction = Number(this.needleKeys.has("e")) - Number(this.needleKeys.has("q"));
       this.rig.needle = this.normalizeAngle(this.rig.needle + direction * delta * 1.8);
+      if (!this.isAtPressureStation()) {
+        this.tutorialPrompt = getTutorialPrompt(this.player, this.rig);
+        return;
+      }
+
       equalizePressure(this.network, this.rig, delta);
       if (updateTankDamage(this.rig, delta)) {
         this.endVoyage("A tank pressure blowout ended the passage.");

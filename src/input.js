@@ -3,9 +3,10 @@ import { LOGICAL_HEIGHT, LOGICAL_WIDTH } from "./engine.js";
 const MOVEMENT_KEYS = new Set(["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "w", "a", "s", "d"]);
 
 export class NavigationInput {
-  constructor(canvas, player) {
+  constructor(canvas, player, shouldIgnorePointer = () => false) {
     this.canvas = canvas;
     this.player = player;
+    this.shouldIgnorePointer = shouldIgnorePointer;
     this.keys = new Set();
     this.active = false;
     this.target = null;
@@ -32,6 +33,7 @@ export class NavigationInput {
       x: (event.clientX - bounds.left) / bounds.width * LOGICAL_WIDTH,
       y: (event.clientY - bounds.top) / bounds.height * LOGICAL_HEIGHT,
     };
+    if (this.shouldIgnorePointer(this.target)) this.target = null;
   }
 
   update(delta) {

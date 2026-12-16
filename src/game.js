@@ -15,8 +15,19 @@ export class Game {
     this.engine = new CanvasEngine(canvas, this);
     this.scene = "title";
     this.player = { x: 138, y: 481, heading: -0.5 };
-    this.navigation = new NavigationInput(canvas, this.player);
     this.rig = createRig("A", 744, 156, 72, 26);
+    this.needleKeys = new Set();
+    this.draggingNeedle = false;
+    this.navigation = new NavigationInput(canvas, this.player, (point) => this.isDialPoint(point));
+    window.addEventListener("keydown", (event) => {
+      if (this.scene !== "voyage" || !["q", "e"].includes(event.key.toLowerCase())) return;
+      event.preventDefault();
+      this.needleKeys.add(event.key.toLowerCase());
+    });
+    window.addEventListener("keyup", (event) => this.needleKeys.delete(event.key.toLowerCase()));
+    canvas.addEventListener("pointerdown", (event) => this.beginNeedleDrag(event));
+    canvas.addEventListener("pointermove", (event) => this.moveNeedle(event));
+    window.addEventListener("pointerup", () => { this.draggingNeedle = false; });
   }
 
   start() {
@@ -38,6 +49,45 @@ export class Game {
 
   update(delta) {
     this.navigation.update(delta);
+    if (this.scene === "voyage") {
+      const direction = Number(this.needleKeys.has("e")) - Number(this.needleKeys.has("q"));
+      this.rig.needle = this.normalizeAngle(this.rig.needle + direction * delta * 1.8);
+    }
+  }
+
+  isDialPoint(point) {
+    const dialX = this.rig.x + 135;
+    const dialY = this.rig.y + 112;
+    return Math.hypot(point.x - dialX, point.y - dialY) <= 56;
+  }
+
+  beginNeedleDrag(event) {
+    if (this.scene !== "voyage") return;
+    const point = this.pointerPoint(event);
+    if (!this.isDialPoint(point)) return;
+    this.draggingNeedle = true;
+    this.canvas.setPointerCapture(event.pointerId);
+    this.setNeedleFromPoint(point);
+  }
+
+  moveNeedle(event) {
+    if (this.draggingNeedle) this.setNeedleFromPoint(this.pointerPoint(event));
+  }
+
+  pointerPoint(event) {
+    const bounds = this.canvas.getBoundingClientRect();
+    return {
+      x: (event.clientX - bounds.left) / bounds.width * LOGICAL_WIDTH,
+      y: (event.clientY - bounds.top) / bounds.height * LOGICAL_HEIGHT,
+    };
+  }
+
+  setNeedleFromPoint(point) {
+    this.rig.needle = Math.atan2(point.y - (this.rig.y + 112), point.x - (this.rig.x + 135));
+  }
+
+  normalizeAngle(angle) {
+    return Math.atan2(Math.sin(angle), Math.cos(angle));
   }
 
   render() {
@@ -53,7 +103,7 @@ export class Game {
     context.fillStyle = "#f0e7d2";
     context.font = "500 14px 'DM Mono', monospace";
     context.textAlign = "left";
-    context.fillText("NAVIGATE  ·  WASD / ARROWS OR CLICK A DESTINATION", 36, 42);
+    context.fillText("SAIL  WASD / ARROWS  ·  NEEDLE  Q / E OR DRAG", 36, 42);
   }
 
   drawPlayer(context) {

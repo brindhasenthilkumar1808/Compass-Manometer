@@ -11,6 +11,7 @@ import { createStormField, drawStormField, isStormBlocked, updateStormField } fr
 import { getTutorialPrompt } from "./tutorial.js";
 import { LEVEL_ONE, LEVEL_TWO } from "./levels.js";
 import { scorePass } from "./scoring.js";
+import { drawLevelHud } from "./hud.js";
 
 export class Game {
   constructor(canvas) {
@@ -298,6 +299,14 @@ export class Game {
     this.drawTimer(context);
     this.drawCombo(context);
     this.drawScore(context);
+    drawLevelHud(context, {
+      level: this.level,
+      stageIndex: this.stageIndex,
+      selectedRigIndex: this.selectedRigIndex,
+      rigs: this.rigs,
+      player: this.player,
+      crossLink: this.crossLink,
+    });
     if (this.scene === "voyage") this.drawTutorial(context);
     if (this.scene === "failed") this.drawOutcome(context);
     if (this.scene === "level-clear") this.drawLevelClear(context);

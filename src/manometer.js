@@ -88,6 +88,9 @@ export function drawManometer(context, rig, selected = true) {
   context.font = "9px 'DM Mono', monospace";
   context.textAlign = "center";
   context.fillText("DECLINATION", centerX, y + 177);
+  const needleDegrees = Math.round((rig.needle * 180 / Math.PI + 360) % 360);
+  context.fillStyle = "#e7c780";
+  context.fillText(`BEARING ${String(needleDegrees).padStart(3, "0")}°`, centerX, y + 189);
 
   const tubeTop = y + 196;
   const tubeBottom = y + 286;

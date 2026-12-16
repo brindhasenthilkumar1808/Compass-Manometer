@@ -5,6 +5,7 @@ import { createRig, drawManometer } from "./manometer.js";
 import { equalizePressure } from "./physics.js";
 import { createTankNetwork } from "./network.js";
 import { updateRigStability } from "./stability.js";
+import { getPressureWarning } from "./warnings.js";
 
 export class Game {
   constructor(canvas) {
@@ -71,6 +72,7 @@ export class Game {
       this.rig.needle = this.normalizeAngle(this.rig.needle + direction * delta * 1.8);
       equalizePressure(this.network, this.rig, delta);
       const stability = updateRigStability(this.rig, delta);
+      this.rig.warning = getPressureWarning(this.rig);
       this.rewardFlash = Math.max(0, this.rewardFlash - delta);
       if (stability.completed && !this.rig.rewarded) {
         this.rig.rewarded = true;

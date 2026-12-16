@@ -12,6 +12,8 @@ import { getTutorialPrompt } from "./tutorial.js";
 import { LEVEL_ONE, LEVEL_TWO } from "./levels.js";
 import { scorePass } from "./scoring.js";
 import { drawLevelHud } from "./hud.js";
+import { AudioDirector } from "./audio.js";
+import { Effects } from "./effects.js";
 
 export class Game {
   constructor(canvas) {
@@ -34,6 +36,9 @@ export class Game {
     this.rigs = [this.rig];
     this.networks = [this.network];
     this.selectedRigIndex = 0;
+    this.audio = new AudioDirector();
+    this.effects = new Effects();
+    this.effectCooldown = 0;
     this.storms = createStormField(this.level.id);
     this.tutorialPrompt = getTutorialPrompt(this.player, this.rig);
     this.timeRemaining = 150;
@@ -69,6 +74,7 @@ export class Game {
       if (!["q", "e"].includes(event.key.toLowerCase())) return;
       event.preventDefault();
       this.needleKeys.add(event.key.toLowerCase());
+      this.audio.play("needle");
     });
     window.addEventListener("keyup", (event) => this.needleKeys.delete(event.key.toLowerCase()));
     canvas.addEventListener("pointerdown", (event) => this.beginNeedleDrag(event));
@@ -86,6 +92,8 @@ export class Game {
     this.scene = "voyage";
     this.navigation.setActive(true);
     this.canvas.focus();
+    this.audio.startAmbience();
+    this.audio.play("start");
   }
 
   restart() {
@@ -148,7 +156,14 @@ export class Game {
     if (!this.crossLink || this.scene !== "voyage") return false;
     this.crossLink.valveOpen = !this.crossLink.valveOpen;
     this.onNetworkLinkChange?.(this.crossLink.valveOpen, true);
+    this.audio.play("valve");
     return true;
+  }
+
+  toggleAudio() {
+    const muted = this.audio.toggleMuted();
+    this.onMuteChange?.(muted);
+    return muted;
   }
 
   syncSelectedRig() {
@@ -170,11 +185,13 @@ export class Game {
 
   update(delta) {
     this.navigation.update(delta);
+    this.effects.update(delta);
     if (this.scene === "voyage") {
       updateStormField(this.storms, delta);
       this.timeRemaining = Math.max(0, this.timeRemaining - delta);
       this.timeExpired = this.timeRemaining === 0;
       if (this.timeExpired) {
+        this.audio.play("blowout");
         this.endVoyage("The chart time ran out.");
         return;
       }
@@ -191,10 +208,17 @@ export class Game {
       }
 
       stepCrossLink(this.crossLink, delta);
+      this.effectCooldown = Math.max(0, this.effectCooldown - delta);
       for (let index = 0; index < this.rigs.length; index += 1) {
         const rig = this.rigs[index];
-        equalizePressure(this.networks[index], rig, delta);
+        const transfer = equalizePressure(this.networks[index], rig, delta);
+        if (transfer > 0 && this.effectCooldown === 0) {
+          this.effects.emit(rig.x + 135, rig.y + 286, "#72b7ae", 2);
+          this.effectCooldown = 0.12;
+        }
         if (updateTankDamage(rig, delta)) {
+          this.effects.emit(rig.x + 135, rig.y + 120, "#ed765f", 24);
+          this.audio.play("blowout");
           this.endVoyage(`Tank ${rig.id} pressure blowout ended the passage.`);
           return;
         }
@@ -210,6 +234,8 @@ export class Game {
         this.score += this.lastPassScore;
         this.timeRemaining += 12;
         this.rewardFlash = 2;
+        this.audio.play("pass");
+        for (const rig of this.rigs) this.effects.emit(rig.x + 135, rig.y + 210, "#e7c780", 12);
         this.stageIndex += 1;
         if (this.stageIndex >= this.level.waves.length) {
           this.scene = "level-clear";
@@ -285,6 +311,7 @@ export class Game {
     this.drawCurrentChart(context);
     drawStormField(context, this.storms);
     this.rigs.forEach((rig, index) => drawManometer(context, rig, index === this.selectedRigIndex));
+    this.effects.draw(context);
     this.drawPlayer(context);
     context.fillStyle = "#f0e7d2";
     context.font = "500 14px 'DM Mono', monospace";

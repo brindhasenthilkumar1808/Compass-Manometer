@@ -11,6 +11,14 @@ game.start();
 
 document.querySelector("#start-button")?.addEventListener("click", () => game.beginVoyage());
 document.querySelector("#restart-button")?.addEventListener("click", () => game.restart());
+const muteButton = document.querySelector("#mute-button");
+if (muteButton) {
+  game.onMuteChange = (isMuted) => {
+    muteButton.setAttribute("aria-pressed", String(isMuted));
+    muteButton.textContent = isMuted ? "Sound on" : "Mute sound";
+  };
+  muteButton.addEventListener("click", () => game.toggleAudio());
+}
 const networkButton = document.querySelector("#network-button");
 if (networkButton) {
   game.onNetworkLinkChange = (isOpen, isAvailable) => {

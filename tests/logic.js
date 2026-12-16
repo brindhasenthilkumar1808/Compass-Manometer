@@ -6,6 +6,7 @@ import { createStormField, isStormBlocked, stormRadius } from "../src/storms.js"
 import { Game } from "../src/game.js";
 import { scorePass } from "../src/scoring.js";
 import { LEVEL_ONE } from "../src/levels.js";
+import { AudioDirector } from "../src/audio.js";
 
 const results = document.querySelector("#results");
 const passed = [];
@@ -28,6 +29,9 @@ function createTestRig(leftPressure, rightPressure, needle = 0) {
 }
 
 try {
+  const audio = new AudioDirector();
+  assert(audio.toggleMuted(), "audio mute state toggles on without starting playback");
+
   const balancingRig = createTestRig(72, 26);
   const totalBefore = balancingRig.tanks.left.pressure + balancingRig.tanks.right.pressure;
   equalizePressure(balancingRig.network, balancingRig, 0.5);

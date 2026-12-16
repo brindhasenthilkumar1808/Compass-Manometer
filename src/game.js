@@ -149,7 +149,7 @@ export class Game {
   }
 
   selectLevel(id) {
-    if (this.scene === "voyage" || this.scene === "failed") return false;
+    if (this.scene !== "title") return false;
     if (id === 2 && !this.levelTwoUnlocked) return false;
     this.selectedLevel = id === 2 ? LEVEL_TWO : LEVEL_ONE;
     this.level = this.selectedLevel;

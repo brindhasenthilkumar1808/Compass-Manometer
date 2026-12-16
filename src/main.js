@@ -30,8 +30,12 @@ if (networkButton) {
 }
 const pauseButton = document.querySelector("#pause-button");
 const instantRestartButton = document.querySelector("#instant-restart-button");
+const levelTwoButton = document.querySelector("#level-two-button");
 game.onSceneChange = (scene) => {
   const active = ["voyage", "paused", "failed", "level-clear"].includes(scene);
+  const levelOneButton = document.querySelector("#level-one-button");
+  if (levelOneButton) levelOneButton.disabled = scene !== "title";
+  if (levelTwoButton) levelTwoButton.disabled = scene !== "title" || !game.levelTwoUnlocked;
   if (pauseButton) {
     pauseButton.disabled = scene !== "voyage" && scene !== "paused";
     pauseButton.textContent = scene === "paused" ? "Resume" : "Pause";
@@ -41,10 +45,9 @@ game.onSceneChange = (scene) => {
 };
 if (pauseButton) pauseButton.addEventListener("click", () => game.togglePause());
 if (instantRestartButton) instantRestartButton.addEventListener("click", () => game.beginVoyage());
-const levelTwoButton = document.querySelector("#level-two-button");
 if (levelTwoButton) {
   game.onProgressionChange = (isUnlocked) => {
-    levelTwoButton.disabled = !isUnlocked;
+    levelTwoButton.disabled = !isUnlocked || game.scene !== "title";
     levelTwoButton.querySelector("span")?.remove();
     if (!isUnlocked) {
       const badge = document.createElement("span");

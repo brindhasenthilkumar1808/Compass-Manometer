@@ -8,6 +8,7 @@ import { scorePass } from "../src/scoring.js";
 import { LEVEL_ONE } from "../src/levels.js";
 import { AudioDirector } from "../src/audio.js";
 import { getEducationalLesson } from "../src/tutorial.js";
+import { NavigationInput } from "../src/input.js";
 
 const results = document.querySelector("#results");
 const passed = [];
@@ -43,6 +44,12 @@ try {
     "equalization conserves pressure across linked tanks",
   );
   assert(scorePass([createTestRig(50, 50)], 3) > scorePass([createTestRig(52, 48)], 3), "precision scoring rewards tighter equilibrium");
+  const boundaryRig = createTestRig(100, 0, Math.PI);
+  equalizePressure(boundaryRig.network, boundaryRig, 10);
+  assert(
+    Object.values(boundaryRig.tanks).every((tank) => tank.pressure >= 0 && tank.pressure <= 100),
+    "extreme regulator input keeps pressure values within physical bounds",
+  );
 
   const misalignedRig = createTestRig(72, 26, Math.PI);
   equalizePressure(misalignedRig.network, misalignedRig, 0.5);
@@ -123,6 +130,8 @@ try {
   progressionGame.player.y = progressionGame.rig.y + 170;
   progressionGame.update(0.9);
   assert(progressionGame.levelTwoUnlocked, "completing Level 1 unlocks Level 2");
+  assert(!progressionGame.selectLevel(2), "level switching is blocked until returning to the chart");
+  progressionGame.restart();
   assert(progressionGame.selectLevel(2), "Level 2 becomes selectable after progression");
 
   const crossLinkedRigs = [createTestRig(70, 30), createTestRig(20, 80)];
@@ -166,6 +175,15 @@ try {
   timeoutGame.timeRemaining = 0.01;
   timeoutGame.update(0.05);
   assert(timeoutGame.scene === "failed", "countdown expiry ends the current voyage");
+
+  const navigationCanvas = document.createElement("canvas");
+  const testPlayer = { x: 120, y: 120, heading: 0 };
+  const input = new NavigationInput(navigationCanvas, testPlayer);
+  input.setActive(true);
+  window.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight" }));
+  input.update(0.1);
+  window.dispatchEvent(new KeyboardEvent("keyup", { key: "ArrowRight" }));
+  assert(testPlayer.x > 120, "keyboard navigation moves the player");
 
   results.textContent = `${passed.length} logic checks passed\n${passed.join("\n")}`;
   document.body.dataset.testResult = "passed";

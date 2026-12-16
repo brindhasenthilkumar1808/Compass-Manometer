@@ -8,7 +8,7 @@ import { updateRigStability } from "./stability.js";
 import { getPressureWarning } from "./warnings.js";
 import { updateTankDamage } from "./damage.js";
 import { createStormField, drawStormField, isStormBlocked, updateStormField } from "./storms.js";
-import { getTutorialPrompt } from "./tutorial.js";
+import { getEducationalLesson, getTutorialPrompt } from "./tutorial.js";
 import { LEVEL_ONE, LEVEL_TWO } from "./levels.js";
 import { scorePass } from "./scoring.js";
 import { drawLevelHud } from "./hud.js";
@@ -41,6 +41,7 @@ export class Game {
     this.effectCooldown = 0;
     this.storms = createStormField(this.level.id);
     this.tutorialPrompt = getTutorialPrompt(this.player, this.rig);
+    this.educationalLesson = getEducationalLesson(this.rig, this.level.tolerance, this.crossLink, this.rigs.length);
     this.timeRemaining = 150;
     this.timeExpired = false;
     this.combo = 0;
@@ -175,12 +176,14 @@ export class Game {
     this.passRewarded = false;
     this.onNetworkLinkChange?.(this.crossLink?.valveOpen || false, Boolean(this.crossLink));
     this.tutorialPrompt = getTutorialPrompt(this.player, this.rig);
+    this.educationalLesson = getEducationalLesson(this.rig, this.level.tolerance, this.crossLink, this.rigs.length);
   }
 
   toggleCrossLink() {
     if (!this.crossLink || this.scene !== "voyage") return false;
     this.crossLink.valveOpen = !this.crossLink.valveOpen;
     this.onNetworkLinkChange?.(this.crossLink.valveOpen, true);
+    this.educationalLesson = getEducationalLesson(this.rig, this.level.tolerance, this.crossLink, this.rigs.length);
     this.audio.play("valve");
     return true;
   }
@@ -201,6 +204,8 @@ export class Game {
     this.selectedRigIndex = index;
     this.syncSelectedRig();
     this.tutorialPrompt = getTutorialPrompt(this.player, this.rig);
+    this.educationalLesson = getEducationalLesson(this.rig, this.level.tolerance, this.crossLink, this.rigs.length);
+    this.educationalLesson = getEducationalLesson(this.rig, this.level.tolerance, this.crossLink, this.rigs.length);
   }
 
   isAtPressureStation() {
@@ -363,6 +368,7 @@ export class Game {
       crossLink: this.crossLink,
     });
     if (this.scene === "voyage") this.drawTutorial(context);
+    if (this.scene === "voyage") this.drawLesson(context);
     if (this.scene === "failed") this.drawOutcome(context);
     if (this.scene === "paused") this.drawPause(context);
     if (this.scene === "level-clear") this.drawLevelClear(context);
@@ -406,6 +412,26 @@ export class Game {
     context.fillStyle = "#d9e0d1";
     context.font = "13px 'DM Sans', sans-serif";
     context.fillText(detail, 50, 609, 430);
+    context.restore();
+  }
+
+  drawLesson(context) {
+    const { term, detail } = this.educationalLesson;
+    context.save();
+    context.fillStyle = "rgba(12, 31, 39, 0.88)";
+    context.beginPath();
+    context.roundRect(772, 558, 476, 88, 8);
+    context.fill();
+    context.strokeStyle = "rgba(114, 183, 174, 0.46)";
+    context.lineWidth = 1;
+    context.stroke();
+    context.textAlign = "left";
+    context.fillStyle = "#72b7ae";
+    context.font = "500 10px 'DM Mono', monospace";
+    context.fillText(`CHART NOTE · ${term}`, 790, 584);
+    context.fillStyle = "#d9e0d1";
+    context.font = "13px 'DM Sans', sans-serif";
+    context.fillText(detail, 790, 609, 440);
     context.restore();
   }
 

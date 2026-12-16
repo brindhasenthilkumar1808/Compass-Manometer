@@ -35,3 +35,29 @@ export function getTutorialPrompt(player, rig) {
     detail: "Keep both columns steady to complete a clean pass.",
   };
 }
+
+export function getEducationalLesson(rig, tolerance, crossLink, rigCount) {
+  if (crossLink?.valveOpen) {
+    return {
+      term: "LINKED TANKS",
+      detail: "The open cross-link shares pressure between lanes; close it to isolate a target.",
+    };
+  }
+  if (rigCount > 1) {
+    return {
+      term: "DUAL EQUILIBRIUM",
+      detail: "Both independent manometers must stay within the precision tolerance together.",
+    };
+  }
+  if (pressureDifference(rig) <= tolerance) {
+    return {
+      term: "EQUILIBRIUM",
+      detail: "Equal liquid levels mean both connected tanks have nearly equal pressure.",
+    };
+  }
+  const higherTank = rig.tanks.left.pressure > rig.tanks.right.pressure ? "SOUND" : "HARBOR";
+  return {
+    term: "AZIMUTH",
+    detail: `Azimuth is a compass bearing. Aim toward ${higherTank}'s side to balance the pressure columns.`,
+  };
+}

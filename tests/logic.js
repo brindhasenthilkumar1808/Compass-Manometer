@@ -7,6 +7,7 @@ import { Game } from "../src/game.js";
 import { scorePass } from "../src/scoring.js";
 import { LEVEL_ONE } from "../src/levels.js";
 import { AudioDirector } from "../src/audio.js";
+import { getEducationalLesson } from "../src/tutorial.js";
 
 const results = document.querySelector("#results");
 const passed = [];
@@ -52,6 +53,18 @@ try {
   assert(!stableRig.completed, "equilibrium must be held before a pass completes");
   updateRigStability(stableRig, 0.4);
   assert(stableRig.completed, "stable columns complete after the hold interval");
+  assert(
+    getEducationalLesson(createTestRig(72, 26), 3, null, 1).term === "AZIMUTH",
+    "unbalanced tanks teach the azimuth bearing concept",
+  );
+  assert(
+    getEducationalLesson(createTestRig(50, 50), 3, null, 1).term === "EQUILIBRIUM",
+    "balanced tanks explain manometer equilibrium",
+  );
+  assert(
+    getEducationalLesson(createTestRig(70, 30), 3, { valveOpen: true }, 2).term === "LINKED TANKS",
+    "an open manifold explains cross-lane pressure sharing",
+  );
 
   const stressedRig = createTestRig(100, 0);
   assert(updateTankDamage(stressedRig, 4), "sustained unsafe pressure triggers a blowout");

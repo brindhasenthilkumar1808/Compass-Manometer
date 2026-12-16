@@ -20,6 +20,8 @@ export class Game {
     this.player = { x: 138, y: 481, heading: -0.5 };
     this.rig = createRig("A", 744, 156, 72, 26);
     this.network = createTankNetwork(this.rig);
+    this.timeRemaining = 150;
+    this.timeExpired = false;
     this.needleKeys = new Set();
     this.draggingNeedle = false;
     this.navigation = new NavigationInput(canvas, this.player, (point) => this.isDialPoint(point));
@@ -40,6 +42,8 @@ export class Game {
 
   beginVoyage() {
     this.scene = "voyage";
+    this.timeRemaining = 150;
+    this.timeExpired = false;
     this.navigation.setActive(true);
     this.canvas.focus();
   }
@@ -54,6 +58,8 @@ export class Game {
   update(delta) {
     this.navigation.update(delta);
     if (this.scene === "voyage") {
+      this.timeRemaining = Math.max(0, this.timeRemaining - delta);
+      this.timeExpired = this.timeRemaining === 0;
       const direction = Number(this.needleKeys.has("e")) - Number(this.needleKeys.has("q"));
       this.rig.needle = this.normalizeAngle(this.rig.needle + direction * delta * 1.8);
       equalizePressure(this.network, this.rig, delta);
@@ -110,6 +116,25 @@ export class Game {
     context.font = "500 14px 'DM Mono', monospace";
     context.textAlign = "left";
     context.fillText("SAIL  WASD / ARROWS  ·  NEEDLE  Q / E OR DRAG", 36, 42);
+    this.drawTimer(context);
+  }
+
+  drawTimer(context) {
+    const seconds = Math.ceil(this.timeRemaining);
+    const timeLabel = `${String(Math.floor(seconds / 60)).padStart(2, "0")}:${String(seconds % 60).padStart(2, "0")}`;
+    context.save();
+    context.fillStyle = "rgba(12, 31, 39, 0.82)";
+    context.beginPath();
+    context.roundRect(32, 57, 145, 44, 7);
+    context.fill();
+    context.fillStyle = "#d9b66f";
+    context.font = "9px 'DM Mono', monospace";
+    context.textAlign = "left";
+    context.fillText("CHART TIME", 45, 73);
+    context.fillStyle = this.timeRemaining <= 20 ? "#ee9c7b" : "#f0e7d2";
+    context.font = "500 17px 'DM Mono', monospace";
+    context.fillText(timeLabel, 45, 92);
+    context.restore();
   }
 
   drawPlayer(context) {

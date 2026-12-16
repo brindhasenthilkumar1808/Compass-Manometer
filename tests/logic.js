@@ -76,6 +76,28 @@ try {
   assert(game.combo === 1, "a completed Level 1 pass increments the combo");
   assert(game.timeRemaining > timeBeforePass, "a clean Level 1 pass extends the countdown");
 
+  const dualGame = new Game(document.createElement("canvas"));
+  dualGame.levelTwoUnlocked = true;
+  assert(dualGame.selectLevel(2), "unlocked Level 2 can be selected");
+  dualGame.beginVoyage();
+  assert(dualGame.rigs.length === 2, "Level 2 loads two independent pressure targets");
+  assert(dualGame.rigs[0] !== dualGame.rigs[1], "dual targets keep independent rig state");
+  dualGame.player.x = (dualGame.rigs[0].x + dualGame.rigs[1].x) / 2 + 135;
+  dualGame.player.y = dualGame.rigs[0].y + 170;
+  for (const rig of dualGame.rigs) {
+    rig.tanks.left.pressure = 50;
+    rig.tanks.right.pressure = 50;
+  }
+  dualGame.rigs[1].tanks.left.pressure = 60;
+  dualGame.rigs[1].tanks.right.pressure = 40;
+  dualGame.networks[1].links[0].valveOpen = false;
+  dualGame.update(0.9);
+  assert(dualGame.combo === 0, "Level 2 requires both targets to reach equilibrium");
+  dualGame.rigs[1].tanks.left.pressure = 50;
+  dualGame.rigs[1].tanks.right.pressure = 50;
+  dualGame.update(0.9);
+  assert(dualGame.combo === 1, "coordinated equilibrium completes the Level 2 pass");
+
   const timeoutGame = new Game(document.createElement("canvas"));
   timeoutGame.beginVoyage();
   timeoutGame.timeRemaining = 0.01;

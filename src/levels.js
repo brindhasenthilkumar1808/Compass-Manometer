@@ -16,11 +16,17 @@ export const LEVEL_TWO = Object.freeze({
   timeLimit: 118,
   tolerance: 2,
   waves: [
-    { left: 86, right: 28, needle: 1.7 },
-    { left: 24, right: 82, needle: 1.3 },
-  ],
-  targets: [
-    { id: "B", left: 86, right: 28, needle: 1.7, x: 810, y: 145 },
-    { id: "C", left: 24, right: 82, needle: 1.3, x: 810, y: 495 },
+    {
+      targets: [
+        { id: "B", left: 86, right: 28, needle: 1.7, x: 365, y: 170 },
+        { id: "C", left: 24, right: 82, needle: 1.3, x: 690, y: 170 },
+      ],
+    },
+    {
+      targets: [
+        { id: "B", left: 34, right: 77, needle: 2.4, x: 365, y: 170 },
+        { id: "C", left: 91, right: 29, needle: 0.9, x: 690, y: 170 },
+      ],
+    },
   ],
 });

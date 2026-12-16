@@ -28,6 +28,9 @@ export class Game {
     this.levelTwoUnlocked = false;
     this.rig = createRig("A", 744, 156, 72, 26);
     this.network = createTankNetwork(this.rig);
+    this.rigs = [this.rig];
+    this.networks = [this.network];
+    this.selectedRigIndex = 0;
     this.storms = createStormField();
     this.tutorialPrompt = getTutorialPrompt(this.player, this.rig);
     this.timeRemaining = 150;
@@ -43,7 +46,17 @@ export class Game {
       (x, y) => isStormBlocked(this.storms, x, y),
     );
     window.addEventListener("keydown", (event) => {
-      if (this.scene !== "voyage" || !["q", "e"].includes(event.key.toLowerCase())) return;
+      if (this.scene !== "voyage") return;
+      if (event.key === "Tab" && this.rigs.length > 1) {
+        event.preventDefault();
+        this.selectRig((this.selectedRigIndex + 1) % this.rigs.length);
+        return;
+      }
+      if (["1", "2"].includes(event.key) && this.rigs.length > Number(event.key) - 1) {
+        this.selectRig(Number(event.key) - 1);
+        return;
+      }
+      if (!["q", "e"].includes(event.key.toLowerCase())) return;
       event.preventDefault();
       this.needleKeys.add(event.key.toLowerCase());
     });
@@ -99,14 +112,39 @@ export class Game {
 
   loadLevelStage() {
     const wave = this.level.waves[this.stageIndex];
-    this.rig = createRig("A", 744, 156, wave.left, wave.right);
-    this.rig.needle = wave.needle;
-    this.network = createTankNetwork(this.rig);
+    if (this.level.id === 2) {
+      this.rigs = wave.targets.map((target) => {
+        const rig = createRig(target.id, target.x, target.y, target.left, target.right);
+        rig.needle = target.needle;
+        return rig;
+      });
+    } else {
+      const rig = createRig("A", 744, 156, wave.left, wave.right);
+      rig.needle = wave.needle;
+      this.rigs = [rig];
+    }
+    this.networks = this.rigs.map((rig) => createTankNetwork(rig));
+    this.selectedRigIndex = 0;
+    this.syncSelectedRig();
+    this.passRewarded = false;
+    this.tutorialPrompt = getTutorialPrompt(this.player, this.rig);
+  }
+
+  syncSelectedRig() {
+    this.rig = this.rigs[this.selectedRigIndex];
+    this.network = this.networks[this.selectedRigIndex];
+  }
+
+  selectRig(index) {
+    if (index < 0 || index >= this.rigs.length) return;
+    this.selectedRigIndex = index;
+    this.syncSelectedRig();
     this.tutorialPrompt = getTutorialPrompt(this.player, this.rig);
   }
 
   isAtPressureStation() {
-    return Math.hypot(this.player.x - (this.rig.x + 135), this.player.y - (this.rig.y + 170)) <= 230;
+    return this.rigs.every((rig) =>
+      Math.hypot(this.player.x - (rig.x + 135), this.player.y - (rig.y + 170)) <= 230);
   }
 
   update(delta) {
@@ -131,17 +169,20 @@ export class Game {
         return;
       }
 
-      equalizePressure(this.network, this.rig, delta);
-      if (updateTankDamage(this.rig, delta)) {
-        this.endVoyage("A tank pressure blowout ended the passage.");
-        return;
+      for (let index = 0; index < this.rigs.length; index += 1) {
+        const rig = this.rigs[index];
+        equalizePressure(this.networks[index], rig, delta);
+        if (updateTankDamage(rig, delta)) {
+          this.endVoyage(`Tank ${rig.id} pressure blowout ended the passage.`);
+          return;
+        }
+        updateRigStability(rig, delta, this.level.tolerance);
+        rig.warning = getPressureWarning(rig);
       }
-      const stability = updateRigStability(this.rig, delta, this.level.tolerance);
-      this.rig.warning = getPressureWarning(this.rig);
       this.tutorialPrompt = getTutorialPrompt(this.player, this.rig);
       this.rewardFlash = Math.max(0, this.rewardFlash - delta);
-      if (stability.completed && !this.rig.rewarded) {
-        this.rig.rewarded = true;
+      if (this.rigs.every((rig) => rig.completed) && !this.passRewarded) {
+        this.passRewarded = true;
         this.combo += 1;
         this.timeRemaining += 12;
         this.rewardFlash = 2;
@@ -168,15 +209,17 @@ export class Game {
   }
 
   isDialPoint(point) {
-    const dialX = this.rig.x + 135;
-    const dialY = this.rig.y + 112;
-    return Math.hypot(point.x - dialX, point.y - dialY) <= 56;
+    return this.rigs.some((rig) =>
+      Math.hypot(point.x - (rig.x + 135), point.y - (rig.y + 112)) <= 56);
   }
 
   beginNeedleDrag(event) {
     if (this.scene !== "voyage") return;
     const point = this.pointerPoint(event);
-    if (!this.isDialPoint(point)) return;
+    const rigIndex = this.rigs.findIndex((rig) =>
+      Math.hypot(point.x - (rig.x + 135), point.y - (rig.y + 112)) <= 56);
+    if (rigIndex < 0) return;
+    this.selectRig(rigIndex);
     this.draggingNeedle = true;
     this.canvas.setPointerCapture(event.pointerId);
     this.setNeedleFromPoint(point);
@@ -211,12 +254,18 @@ export class Game {
     const { context } = this;
     this.drawCurrentChart(context);
     drawStormField(context, this.storms);
-    drawManometer(context, this.rig);
+    this.rigs.forEach((rig, index) => drawManometer(context, rig, index === this.selectedRigIndex));
     this.drawPlayer(context);
     context.fillStyle = "#f0e7d2";
     context.font = "500 14px 'DM Mono', monospace";
     context.textAlign = "left";
-    context.fillText("SAIL  WASD / ARROWS  ·  NEEDLE  Q / E OR DRAG", 36, 42);
+    context.fillText(
+      this.rigs.length > 1
+        ? "SAIL  WASD / ARROWS  ·  SELECT RIG  TAB / 1 / 2  ·  NEEDLE  Q / E"
+        : "SAIL  WASD / ARROWS  ·  NEEDLE  Q / E OR DRAG",
+      36,
+      42,
+    );
     this.drawTimer(context);
     this.drawCombo(context);
     if (this.scene === "voyage") this.drawTutorial(context);
@@ -272,7 +321,7 @@ export class Game {
     context.fillStyle = "#9bd0a3";
     context.font = "500 11px 'DM Mono', monospace";
     context.textAlign = "center";
-    context.fillText("LEVEL 1 CHARTED", 640, 552);
+    context.fillText(`LEVEL ${this.level.id} CHARTED`, 640, 552);
     context.fillStyle = "#f0e7d2";
     context.font = "16px 'DM Sans', sans-serif";
     context.fillText(this.outcome, 640, 585);

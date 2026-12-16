@@ -1,6 +1,7 @@
 import { CanvasEngine, LOGICAL_HEIGHT, LOGICAL_WIDTH } from "./engine.js";
 import { drawChart } from "./chart.js";
 import { NavigationInput } from "./input.js";
+import { createRig, drawManometer } from "./manometer.js";
 
 export class Game {
   constructor(canvas) {
@@ -15,6 +16,7 @@ export class Game {
     this.scene = "title";
     this.player = { x: 138, y: 481, heading: -0.5 };
     this.navigation = new NavigationInput(canvas, this.player);
+    this.rig = createRig("A", 744, 156, 72, 26);
   }
 
   start() {
@@ -46,6 +48,7 @@ export class Game {
 
     const { context } = this;
     drawChart(context);
+    drawManometer(context, this.rig);
     this.drawPlayer(context);
     context.fillStyle = "#f0e7d2";
     context.font = "500 14px 'DM Mono', monospace";

@@ -8,3 +8,6 @@ if (!(canvas instanceof HTMLCanvasElement)) {
 
 const game = new Game(canvas);
 game.start();
+
+document.querySelector("#start-button")?.addEventListener("click", () => game.beginVoyage());
+document.querySelector("#restart-button")?.addEventListener("click", () => game.restart());

@@ -26,6 +26,46 @@ button {
   font: inherit;
 }
 
+.button {
+  min-height: 42px;
+  padding: 0 17px;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  cursor: pointer;
+  font-family: "DM Mono", monospace;
+  font-size: 11px;
+  letter-spacing: 0.06em;
+  transition: background-color 140ms ease, border-color 140ms ease, transform 140ms ease;
+}
+
+.button:hover {
+  transform: translateY(-1px);
+}
+
+.button:focus-visible {
+  outline: 2px solid #e6bf78;
+  outline-offset: 3px;
+}
+
+.button-primary {
+  color: #172f36;
+  background: #d7ad62;
+}
+
+.button-primary:hover {
+  background: #e7c780;
+}
+
+.button-quiet {
+  color: #c4c9bd;
+  border-color: rgba(192, 198, 180, 0.2);
+  background: rgba(14, 37, 46, 0.72);
+}
+
+.button-quiet:hover {
+  border-color: rgba(215, 173, 98, 0.65);
+}
+
 .app-shell {
   width: min(100% - 48px, 1440px);
   margin: 0 auto;
@@ -93,6 +133,42 @@ button {
   aspect-ratio: 16 / 9;
 }
 
+.game-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 16px 3px 4px;
+}
+
+.control-copy,
+.control-actions {
+  display: flex;
+  align-items: center;
+}
+
+.control-copy {
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+
+.eyebrow {
+  color: #d7ad62;
+  font-family: "DM Mono", monospace;
+  font-size: 9px;
+  letter-spacing: 0.14em;
+}
+
+.control-hint {
+  color: #9daea7;
+  font-size: 12px;
+}
+
+.control-actions {
+  gap: 10px;
+}
+
 .footer {
   padding: 15px 3px 0;
   font-size: 9px;
@@ -118,5 +194,22 @@ button {
 
   .footer {
     font-size: 7px;
+  }
+
+  .game-controls {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+    padding-top: 12px;
+  }
+
+  .control-actions {
+    width: 100%;
+  }
+
+  .control-actions .button {
+    flex: 1;
+    padding: 0 9px;
+    font-size: 9px;
   }
 }

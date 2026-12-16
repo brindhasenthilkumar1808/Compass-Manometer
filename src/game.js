@@ -11,16 +11,35 @@ export class Game {
     }
 
     this.engine = new CanvasEngine(canvas, this);
+    this.scene = "title";
   }
 
   start() {
     this.engine.start();
   }
 
+  beginVoyage() {
+    this.scene = "voyage";
+  }
+
+  restart() {
+    this.scene = "title";
+  }
+
   update() {}
 
   render() {
-    this.renderOpeningChart();
+    if (this.scene === "title") {
+      this.renderOpeningChart();
+      return;
+    }
+
+    const { context } = this;
+    drawChart(context);
+    context.fillStyle = "#f0e7d2";
+    context.font = "600 34px 'Playfair Display', Georgia, serif";
+    context.textAlign = "center";
+    context.fillText("The voyage begins", LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2);
   }
 
   renderOpeningChart() {

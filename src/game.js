@@ -10,6 +10,7 @@ import { updateTankDamage } from "./damage.js";
 import { createStormField, drawStormField, isStormBlocked, updateStormField } from "./storms.js";
 import { getTutorialPrompt } from "./tutorial.js";
 import { LEVEL_ONE, LEVEL_TWO } from "./levels.js";
+import { scorePass } from "./scoring.js";
 
 export class Game {
   constructor(canvas) {
@@ -36,6 +37,8 @@ export class Game {
     this.timeRemaining = 150;
     this.timeExpired = false;
     this.combo = 0;
+    this.score = 0;
+    this.lastPassScore = 0;
     this.rewardFlash = 0;
     this.needleKeys = new Set();
     this.draggingNeedle = false;
@@ -93,10 +96,12 @@ export class Game {
     this.level = this.selectedLevel;
     this.stageIndex = 0;
     this.loadLevelStage();
-    this.storms = createStormField();
+    this.storms = createStormField(this.level.id);
     this.timeRemaining = this.level.timeLimit;
     this.timeExpired = false;
     this.combo = 0;
+    this.score = 0;
+    this.lastPassScore = 0;
     this.rewardFlash = 0;
     this.progressDelay = 0;
     this.outcome = "";
@@ -199,6 +204,8 @@ export class Game {
       if (this.rigs.every((rig) => rig.completed) && !this.passRewarded) {
         this.passRewarded = true;
         this.combo += 1;
+        this.lastPassScore = scorePass(this.rigs, this.level.tolerance);
+        this.score += this.lastPassScore;
         this.timeRemaining += 12;
         this.rewardFlash = 2;
         this.stageIndex += 1;
@@ -283,6 +290,7 @@ export class Game {
     );
     this.drawTimer(context);
     this.drawCombo(context);
+    this.drawScore(context);
     if (this.scene === "voyage") this.drawTutorial(context);
     if (this.scene === "failed") this.drawOutcome(context);
     if (this.scene === "level-clear") this.drawLevelClear(context);
@@ -382,6 +390,27 @@ export class Game {
       context.fillStyle = "#9bd0a3";
       context.font = "500 12px 'DM Mono', monospace";
       context.fillText("+12 SEC", 332, 84);
+    }
+    context.restore();
+  }
+
+  drawScore(context) {
+    context.save();
+    context.fillStyle = "rgba(12, 31, 39, 0.82)";
+    context.beginPath();
+    context.roundRect(342, 57, 138, 44, 7);
+    context.fill();
+    context.fillStyle = "#d9b66f";
+    context.font = "9px 'DM Mono', monospace";
+    context.textAlign = "left";
+    context.fillText("PRECISION", 355, 73);
+    context.fillStyle = "#f0e7d2";
+    context.font = "500 17px 'DM Mono', monospace";
+    context.fillText(String(this.score).padStart(4, "0"), 355, 92);
+    if (this.lastPassScore > 0 && this.rewardFlash > 0) {
+      context.fillStyle = "#9bd0a3";
+      context.font = "10px 'DM Mono', monospace";
+      context.fillText(`+${this.lastPassScore}`, 440, 84);
     }
     context.restore();
   }

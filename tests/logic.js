@@ -4,6 +4,7 @@ import { equalizePressure, pressureDifference } from "../src/physics.js";
 import { updateRigStability } from "../src/stability.js";
 import { createStormField, isStormBlocked, stormRadius } from "../src/storms.js";
 import { Game } from "../src/game.js";
+import { scorePass } from "../src/scoring.js";
 
 const results = document.querySelector("#results");
 const passed = [];
@@ -35,6 +36,7 @@ try {
     Math.abs(balancingRig.tanks.left.pressure + balancingRig.tanks.right.pressure - totalBefore) < 0.001,
     "equalization conserves pressure across linked tanks",
   );
+  assert(scorePass([createTestRig(50, 50)], 3) > scorePass([createTestRig(52, 48)], 3), "precision scoring rewards tighter equilibrium");
 
   const misalignedRig = createTestRig(72, 26, Math.PI);
   equalizePressure(misalignedRig.network, misalignedRig, 0.5);
@@ -102,6 +104,7 @@ try {
   dualGame.beginVoyage();
   assert(dualGame.rigs.length === 2, "Level 2 loads two independent pressure targets");
   assert(dualGame.rigs[0] !== dualGame.rigs[1], "dual targets keep independent rig state");
+  assert(dualGame.storms.zones.length === 2, "Level 2 loads the advanced storm field");
   dualGame.player.x = (dualGame.rigs[0].x + dualGame.rigs[1].x) / 2 + 135;
   dualGame.player.y = dualGame.rigs[0].y + 170;
   for (const rig of dualGame.rigs) {

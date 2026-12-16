@@ -1,3 +1,5 @@
+import { CanvasEngine } from "./engine.js";
+
 export class Game {
   constructor(canvas) {
     this.canvas = canvas;
@@ -6,9 +8,17 @@ export class Game {
     if (!this.context) {
       throw new Error("This browser could not create a 2D canvas context.");
     }
+
+    this.engine = new CanvasEngine(canvas, this);
   }
 
   start() {
+    this.engine.start();
+  }
+
+  update() {}
+
+  render() {
     this.renderOpeningChart();
   }
 

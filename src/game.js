@@ -3,6 +3,7 @@ import { drawChart } from "./chart.js";
 import { NavigationInput } from "./input.js";
 import { createRig, drawManometer } from "./manometer.js";
 import { equalizePressure } from "./physics.js";
+import { createTankNetwork } from "./network.js";
 
 export class Game {
   constructor(canvas) {
@@ -17,6 +18,7 @@ export class Game {
     this.scene = "title";
     this.player = { x: 138, y: 481, heading: -0.5 };
     this.rig = createRig("A", 744, 156, 72, 26);
+    this.network = createTankNetwork(this.rig);
     this.needleKeys = new Set();
     this.draggingNeedle = false;
     this.navigation = new NavigationInput(canvas, this.player, (point) => this.isDialPoint(point));
@@ -53,7 +55,7 @@ export class Game {
     if (this.scene === "voyage") {
       const direction = Number(this.needleKeys.has("e")) - Number(this.needleKeys.has("q"));
       this.rig.needle = this.normalizeAngle(this.rig.needle + direction * delta * 1.8);
-      equalizePressure(this.rig, delta);
+      equalizePressure(this.network, this.rig, delta);
     }
   }
 

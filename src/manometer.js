@@ -3,8 +3,10 @@ export function createRig(id, x, y, leftPressure, rightPressure) {
     id,
     x,
     y,
-    leftPressure,
-    rightPressure,
+    tanks: {
+      left: { id: `${id}-L`, label: "SOUND", pressure: leftPressure },
+      right: { id: `${id}-R`, label: "HARBOR", pressure: rightPressure },
+    },
     needle: 0,
     targetAngle: 0,
     stableFor: 0,
@@ -84,8 +86,8 @@ export function drawManometer(context, rig, selected = true) {
   const tubeLeft = centerX - 37;
   const tubeRight = centerX + 37;
   const fluidRange = tubeBottom - tubeTop - 8;
-  const leftHeight = fluidRange * rig.leftPressure / 100;
-  const rightHeight = fluidRange * rig.rightPressure / 100;
+  const leftHeight = fluidRange * rig.tanks.left.pressure / 100;
+  const rightHeight = fluidRange * rig.tanks.right.pressure / 100;
 
   context.lineWidth = 8;
   context.lineCap = "round";
@@ -110,7 +112,7 @@ export function drawManometer(context, rig, selected = true) {
 
   context.fillStyle = "#e1d7bc";
   context.font = "9px 'DM Mono', monospace";
-  context.fillText(`L ${Math.round(rig.leftPressure)}%`, tubeLeft, y + 312);
-  context.fillText(`R ${Math.round(rig.rightPressure)}%`, tubeRight, y + 312);
+  context.fillText(`${rig.tanks.left.label} ${Math.round(rig.tanks.left.pressure)}%`, tubeLeft, y + 312);
+  context.fillText(`${rig.tanks.right.label} ${Math.round(rig.tanks.right.pressure)}%`, tubeRight, y + 312);
   context.restore();
 }

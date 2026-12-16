@@ -9,6 +9,7 @@ import { getPressureWarning } from "./warnings.js";
 import { updateTankDamage } from "./damage.js";
 import { createStormField, drawStormField, isStormBlocked, updateStormField } from "./storms.js";
 import { getTutorialPrompt } from "./tutorial.js";
+import { LEVEL_ONE } from "./levels.js";
 
 export class Game {
   constructor(canvas) {
@@ -67,19 +68,28 @@ export class Game {
   }
 
   resetRun() {
-    this.rig = createRig("A", 744, 156, 72, 26);
-    this.network = createTankNetwork(this.rig);
+    this.level = LEVEL_ONE;
+    this.stageIndex = 0;
+    this.loadLevelStage();
     this.storms = createStormField();
-    this.timeRemaining = 150;
+    this.timeRemaining = this.level.timeLimit;
     this.timeExpired = false;
     this.combo = 0;
     this.rewardFlash = 0;
+    this.progressDelay = 0;
     this.outcome = "";
     this.needleKeys.clear();
     this.draggingNeedle = false;
     this.player.x = 138;
     this.player.y = 481;
     this.player.heading = -0.5;
+  }
+
+  loadLevelStage() {
+    const wave = this.level.waves[this.stageIndex];
+    this.rig = createRig("A", 744, 156, wave.left, wave.right);
+    this.network = createTankNetwork(this.rig);
+    this.tutorialPrompt = getTutorialPrompt(this.player, this.rig);
   }
 
   update(delta) {
@@ -92,6 +102,11 @@ export class Game {
         this.endVoyage("The chart time ran out.");
         return;
       }
+      if (this.progressDelay > 0) {
+        this.progressDelay -= delta;
+        if (this.progressDelay <= 0) this.loadLevelStage();
+        return;
+      }
       const direction = Number(this.needleKeys.has("e")) - Number(this.needleKeys.has("q"));
       this.rig.needle = this.normalizeAngle(this.rig.needle + direction * delta * 1.8);
       equalizePressure(this.network, this.rig, delta);
@@ -99,7 +114,7 @@ export class Game {
         this.endVoyage("A tank pressure blowout ended the passage.");
         return;
       }
-      const stability = updateRigStability(this.rig, delta);
+      const stability = updateRigStability(this.rig, delta, this.level.tolerance);
       this.rig.warning = getPressureWarning(this.rig);
       this.tutorialPrompt = getTutorialPrompt(this.player, this.rig);
       this.rewardFlash = Math.max(0, this.rewardFlash - delta);
@@ -108,6 +123,15 @@ export class Game {
         this.combo += 1;
         this.timeRemaining += 12;
         this.rewardFlash = 2;
+        this.stageIndex += 1;
+        if (this.stageIndex >= this.level.waves.length) {
+          this.scene = "level-clear";
+          this.navigation.setActive(false);
+          this.needleKeys.clear();
+          this.outcome = `${this.level.title} charted in ${this.combo} clean passes.`;
+        } else {
+          this.progressDelay = 1.4;
+        }
       }
     }
   }
@@ -174,6 +198,7 @@ export class Game {
     this.drawCombo(context);
     if (this.scene === "voyage") this.drawTutorial(context);
     if (this.scene === "failed") this.drawOutcome(context);
+    if (this.scene === "level-clear") this.drawLevelClear(context);
   }
 
   drawTutorial(context) {
@@ -212,6 +237,25 @@ export class Game {
     context.fillStyle = "#d9b66f";
     context.font = "10px 'DM Mono', monospace";
     context.fillText("RETURN TO CHART TO RETRY", 640, 613);
+    context.restore();
+  }
+
+  drawLevelClear(context) {
+    context.save();
+    context.fillStyle = "rgba(8, 24, 31, 0.84)";
+    context.beginPath();
+    context.roundRect(380, 520, 520, 112, 10);
+    context.fill();
+    context.fillStyle = "#9bd0a3";
+    context.font = "500 11px 'DM Mono', monospace";
+    context.textAlign = "center";
+    context.fillText("LEVEL 1 CHARTED", 640, 552);
+    context.fillStyle = "#f0e7d2";
+    context.font = "16px 'DM Sans', sans-serif";
+    context.fillText(this.outcome, 640, 585);
+    context.fillStyle = "#d9b66f";
+    context.font = "10px 'DM Mono', monospace";
+    context.fillText("RETURN TO CHART TO SAIL AGAIN", 640, 613);
     context.restore();
   }
 

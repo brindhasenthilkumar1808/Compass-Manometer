@@ -2,7 +2,7 @@ import { updateTankDamage } from "../src/damage.js";
 import { createCrossLink, stepCrossLink } from "../src/network.js";
 import { equalizePressure, pressureDifference } from "../src/physics.js";
 import { updateRigStability } from "../src/stability.js";
-import { createStormField, isStormBlocked } from "../src/storms.js";
+import { createStormField, isStormBlocked, stormRadius } from "../src/storms.js";
 import { Game } from "../src/game.js";
 
 const results = document.querySelector("#results");
@@ -52,6 +52,12 @@ try {
   const storms = createStormField();
   assert(isStormBlocked(storms, 500, 403), "declination storm blocks its chart position");
   assert(!isStormBlocked(storms, 138, 481), "clear starting waters remain navigable");
+  const advancedStorms = createStormField(2);
+  assert(advancedStorms.zones.length === 2, "Level 2 adds two independent moving storm zones");
+  assert(
+    stormRadius(advancedStorms.zones[0], 1) !== stormRadius(advancedStorms.zones[0], 0),
+    "advanced storm clearance changes over time",
+  );
 
   const game = new Game(document.querySelector("#test-canvas"));
   game.beginVoyage();

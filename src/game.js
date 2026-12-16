@@ -31,7 +31,7 @@ export class Game {
     this.rigs = [this.rig];
     this.networks = [this.network];
     this.selectedRigIndex = 0;
-    this.storms = createStormField();
+    this.storms = createStormField(this.level.id);
     this.tutorialPrompt = getTutorialPrompt(this.player, this.rig);
     this.timeRemaining = 150;
     this.timeExpired = false;

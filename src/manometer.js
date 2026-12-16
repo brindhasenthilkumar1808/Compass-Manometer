@@ -29,7 +29,9 @@ export function drawManometer(context, rig, selected = true) {
   roundedRect(context, x, y, width, height, 12);
   context.fillStyle = "rgba(12, 31, 39, 0.94)";
   context.fill();
-  context.strokeStyle = rig.warning
+  context.strokeStyle = rig.blownOut
+    ? "#ed765f"
+    : rig.warning
     ? "rgba(237, 130, 102, 0.92)"
     : selected ? "rgba(224, 185, 112, 0.82)" : "rgba(192, 204, 184, 0.3)";
   context.lineWidth = selected ? 2 : 1;
@@ -42,9 +44,9 @@ export function drawManometer(context, rig, selected = true) {
   context.fillStyle = "rgba(234, 229, 210, 0.62)";
   context.font = "10px 'DM Mono', monospace";
   context.fillText("AZIMUTH REGULATOR", x + 20, y + 43);
-  context.fillStyle = rig.warning ? "#ef967c" : rig.completed ? "#9bd0a3" : "rgba(234, 229, 210, 0.72)";
+  context.fillStyle = rig.blownOut || rig.warning ? "#ef967c" : rig.completed ? "#9bd0a3" : "rgba(234, 229, 210, 0.72)";
   context.font = "9px 'DM Mono', monospace";
-  context.fillText(rig.warning || (rig.completed ? "EQUILIBRIUM HELD" : "BALANCE THE COLUMNS"), x + 20, y + 63);
+  context.fillText(rig.blownOut ? "TANK BLOWOUT" : (rig.warning || (rig.completed ? "EQUILIBRIUM HELD" : "BALANCE THE COLUMNS")), x + 20, y + 63);
 
   const centerX = x + width / 2;
   const dialY = y + 112;
@@ -120,5 +122,16 @@ export function drawManometer(context, rig, selected = true) {
   context.font = "9px 'DM Mono', monospace";
   context.fillText(`${rig.tanks.left.label} ${Math.round(rig.tanks.left.pressure)}%`, tubeLeft, y + 312);
   context.fillText(`${rig.tanks.right.label} ${Math.round(rig.tanks.right.pressure)}%`, tubeRight, y + 312);
+  if (rig.damage > 0) {
+    context.globalAlpha = Math.min(0.7, rig.damage);
+    context.strokeStyle = "#ed765f";
+    context.lineWidth = 2;
+    context.beginPath();
+    context.moveTo(x + width - 18, y + 180);
+    context.lineTo(x + width - 34, y + 204);
+    context.lineTo(x + width - 20, y + 220);
+    context.lineTo(x + width - 41, y + 248);
+    context.stroke();
+  }
   context.restore();
 }

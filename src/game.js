@@ -6,6 +6,7 @@ import { equalizePressure } from "./physics.js";
 import { createTankNetwork } from "./network.js";
 import { updateRigStability } from "./stability.js";
 import { getPressureWarning } from "./warnings.js";
+import { updateTankDamage } from "./damage.js";
 
 export class Game {
   constructor(canvas) {
@@ -44,14 +45,8 @@ export class Game {
   }
 
   beginVoyage() {
+    this.resetRun();
     this.scene = "voyage";
-    this.timeRemaining = 150;
-    this.timeExpired = false;
-    this.combo = 0;
-    this.rewardFlash = 0;
-    this.rig.rewarded = false;
-    this.rig.completed = false;
-    this.rig.stableFor = 0;
     this.navigation.setActive(true);
     this.canvas.focus();
   }
@@ -59,8 +54,22 @@ export class Game {
   restart() {
     this.scene = "title";
     this.navigation.setActive(false);
+    this.resetRun();
+  }
+
+  resetRun() {
+    this.rig = createRig("A", 744, 156, 72, 26);
+    this.network = createTankNetwork(this.rig);
+    this.timeRemaining = 150;
+    this.timeExpired = false;
+    this.combo = 0;
+    this.rewardFlash = 0;
+    this.outcome = "";
+    this.needleKeys.clear();
+    this.draggingNeedle = false;
     this.player.x = 138;
     this.player.y = 481;
+    this.player.heading = -0.5;
   }
 
   update(delta) {
@@ -68,9 +77,17 @@ export class Game {
     if (this.scene === "voyage") {
       this.timeRemaining = Math.max(0, this.timeRemaining - delta);
       this.timeExpired = this.timeRemaining === 0;
+      if (this.timeExpired) {
+        this.endVoyage("The chart time ran out.");
+        return;
+      }
       const direction = Number(this.needleKeys.has("e")) - Number(this.needleKeys.has("q"));
       this.rig.needle = this.normalizeAngle(this.rig.needle + direction * delta * 1.8);
       equalizePressure(this.network, this.rig, delta);
+      if (updateTankDamage(this.rig, delta)) {
+        this.endVoyage("A tank pressure blowout ended the passage.");
+        return;
+      }
       const stability = updateRigStability(this.rig, delta);
       this.rig.warning = getPressureWarning(this.rig);
       this.rewardFlash = Math.max(0, this.rewardFlash - delta);
@@ -81,6 +98,14 @@ export class Game {
         this.rewardFlash = 2;
       }
     }
+  }
+
+  endVoyage(message) {
+    this.scene = "failed";
+    this.outcome = message;
+    this.navigation.setActive(false);
+    this.needleKeys.clear();
+    this.draggingNeedle = false;
   }
 
   isDialPoint(point) {
@@ -134,6 +159,26 @@ export class Game {
     context.fillText("SAIL  WASD / ARROWS  ·  NEEDLE  Q / E OR DRAG", 36, 42);
     this.drawTimer(context);
     this.drawCombo(context);
+    if (this.scene === "failed") this.drawOutcome(context);
+  }
+
+  drawOutcome(context) {
+    context.save();
+    context.fillStyle = "rgba(8, 24, 31, 0.82)";
+    context.beginPath();
+    context.roundRect(380, 520, 520, 112, 10);
+    context.fill();
+    context.fillStyle = "#ef967c";
+    context.font = "500 11px 'DM Mono', monospace";
+    context.textAlign = "center";
+    context.fillText("PASSAGE LOST", 640, 552);
+    context.fillStyle = "#f0e7d2";
+    context.font = "16px 'DM Sans', sans-serif";
+    context.fillText(this.outcome, 640, 585);
+    context.fillStyle = "#d9b66f";
+    context.font = "10px 'DM Mono', monospace";
+    context.fillText("RETURN TO CHART TO RETRY", 640, 613);
+    context.restore();
   }
 
   drawTimer(context) {

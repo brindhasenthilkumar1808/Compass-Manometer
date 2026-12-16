@@ -10,13 +10,15 @@ export function equalizePressure(network, rig, delta) {
   if (Math.abs(difference) < 0.01) return 0;
 
   const desiredBearing = difference > 0 ? 0 : Math.PI;
-  const alignment = Math.max(0, Math.cos(wrapAngle(rig.needle - desiredBearing)));
-  if (alignment <= 0) return 0;
+  const alignment = Math.cos(wrapAngle(rig.needle - desiredBearing));
+  if (Math.abs(alignment) < 0.01) return 0;
 
   const direction = Math.sign(difference);
-  const transfer = Math.min(Math.abs(difference) / 2, link.flowRate * delta * alignment);
+  const transfer = Math.min(Math.abs(difference) / 2, link.flowRate * delta * Math.abs(alignment)) * Math.sign(alignment);
   link.from.pressure -= direction * transfer;
   link.to.pressure += direction * transfer;
+  link.from.pressure = Math.max(0, Math.min(100, link.from.pressure));
+  link.to.pressure = Math.max(0, Math.min(100, link.to.pressure));
   return transfer;
 }
 

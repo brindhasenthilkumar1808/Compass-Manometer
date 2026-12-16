@@ -1,4 +1,5 @@
-import { CanvasEngine } from "./engine.js";
+import { CanvasEngine, LOGICAL_HEIGHT, LOGICAL_WIDTH } from "./engine.js";
+import { drawChart } from "./chart.js";
 
 export class Game {
   constructor(canvas) {
@@ -23,27 +24,11 @@ export class Game {
   }
 
   renderOpeningChart() {
-    const { context, canvas } = this;
-    const centerX = canvas.width / 2;
-    const centerY = canvas.height / 2;
+    const { context } = this;
+    const centerX = LOGICAL_WIDTH / 2;
+    const centerY = LOGICAL_HEIGHT / 2;
 
-    context.fillStyle = "#153744";
-    context.fillRect(0, 0, canvas.width, canvas.height);
-
-    context.strokeStyle = "rgba(224, 199, 144, 0.1)";
-    context.lineWidth = 1;
-    for (let x = 30; x < canvas.width; x += 38) {
-      context.beginPath();
-      context.moveTo(x, 0);
-      context.lineTo(x, canvas.height);
-      context.stroke();
-    }
-    for (let y = 24; y < canvas.height; y += 38) {
-      context.beginPath();
-      context.moveTo(0, y);
-      context.lineTo(canvas.width, y);
-      context.stroke();
-    }
+    drawChart(context);
 
     context.strokeStyle = "rgba(215, 173, 98, 0.55)";
     context.lineWidth = 2;

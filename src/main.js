@@ -20,6 +20,19 @@ if (networkButton) {
   };
   networkButton.addEventListener("click", () => game.toggleCrossLink());
 }
+const levelTwoButton = document.querySelector("#level-two-button");
+if (levelTwoButton) {
+  game.onProgressionChange = (isUnlocked) => {
+    levelTwoButton.disabled = !isUnlocked;
+    levelTwoButton.querySelector("span")?.remove();
+    if (!isUnlocked) {
+      const badge = document.createElement("span");
+      badge.textContent = "LOCKED";
+      levelTwoButton.append(" ", badge);
+    }
+  };
+  game.onProgressionChange(game.levelTwoUnlocked);
+}
 document.querySelector("#level-one-button")?.addEventListener("click", () => {
   if (game.selectLevel(1)) {
     document.querySelector("#level-one-button")?.classList.add("selected");

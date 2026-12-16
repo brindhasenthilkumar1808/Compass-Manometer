@@ -27,6 +27,7 @@ export class Game {
     this.level = this.selectedLevel;
     this.levelOneComplete = false;
     this.levelTwoUnlocked = false;
+    this.levelTwoComplete = false;
     this.rig = createRig("A", 744, 156, 72, 26);
     this.network = createTankNetwork(this.rig);
     this.rigs = [this.rig];
@@ -211,7 +212,13 @@ export class Game {
         this.stageIndex += 1;
         if (this.stageIndex >= this.level.waves.length) {
           this.scene = "level-clear";
-          if (this.level.id === 1) this.levelOneComplete = true;
+          if (this.level.id === 1) {
+            this.levelOneComplete = true;
+            this.levelTwoUnlocked = true;
+            this.onProgressionChange?.(this.levelTwoUnlocked);
+          } else {
+            this.levelTwoComplete = true;
+          }
           this.navigation.setActive(false);
           this.needleKeys.clear();
           this.outcome = `${this.level.title} charted in ${this.combo} clean passes.`;

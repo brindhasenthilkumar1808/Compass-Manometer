@@ -5,6 +5,7 @@ import { updateRigStability } from "../src/stability.js";
 import { createStormField, isStormBlocked, stormRadius } from "../src/storms.js";
 import { Game } from "../src/game.js";
 import { scorePass } from "../src/scoring.js";
+import { LEVEL_ONE } from "../src/levels.js";
 
 const results = document.querySelector("#results");
 const passed = [];
@@ -84,6 +85,18 @@ try {
   game.update(0.9);
   assert(game.combo === 1, "a completed Level 1 pass increments the combo");
   assert(game.timeRemaining > timeBeforePass, "a clean Level 1 pass extends the countdown");
+
+  const progressionGame = new Game(document.createElement("canvas"));
+  assert(!progressionGame.selectLevel(2), "Level 2 remains locked before the Level 1 chart is complete");
+  progressionGame.scene = "voyage";
+  progressionGame.stageIndex = LEVEL_ONE.waves.length - 1;
+  progressionGame.rigs[0].tanks.left.pressure = 50;
+  progressionGame.rigs[0].tanks.right.pressure = 50;
+  progressionGame.player.x = progressionGame.rig.x + 135;
+  progressionGame.player.y = progressionGame.rig.y + 170;
+  progressionGame.update(0.9);
+  assert(progressionGame.levelTwoUnlocked, "completing Level 1 unlocks Level 2");
+  assert(progressionGame.selectLevel(2), "Level 2 becomes selectable after progression");
 
   const crossLinkedRigs = [createTestRig(70, 30), createTestRig(20, 80)];
   const crossLink = createCrossLink(crossLinkedRigs);

@@ -30,6 +30,13 @@ export class AudioDirector {
     this.ambience = source;
   }
 
+  stopAmbience() {
+    if (!this.ambience) return;
+    this.ambience.stop();
+    this.ambience.disconnect();
+    this.ambience = null;
+  }
+
   toggleMuted() {
     this.muted = !this.muted;
     if (this.master && this.context) {

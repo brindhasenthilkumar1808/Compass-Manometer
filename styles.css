@@ -177,6 +177,7 @@ button {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 20px;
   padding: 16px 3px 4px;
 }
@@ -207,6 +208,8 @@ button {
 
 .control-actions {
   gap: 10px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
 }
 
 .footer {
@@ -245,6 +248,7 @@ button {
 
   .control-actions {
     width: 100%;
+    justify-content: flex-start;
   }
 
   .level-select {

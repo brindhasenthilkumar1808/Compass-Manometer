@@ -90,6 +90,16 @@ try {
   assert(game.combo === 1, "a completed Level 1 pass increments the combo");
   assert(game.timeRemaining > timeBeforePass, "a clean Level 1 pass extends the countdown");
 
+  const pauseGame = new Game(document.createElement("canvas"));
+  pauseGame.beginVoyage();
+  const timeAtPause = pauseGame.timeRemaining;
+  assert(pauseGame.togglePause(), "the voyage can be paused");
+  pauseGame.update(5);
+  assert(pauseGame.timeRemaining === timeAtPause, "pause freezes the countdown");
+  assert(!pauseGame.togglePause(), "the voyage resumes from pause");
+  pauseGame.beginVoyage();
+  assert(pauseGame.combo === 0 && pauseGame.timeRemaining === LEVEL_ONE.timeLimit, "instant restart resets a fresh Level 1 voyage");
+
   const progressionGame = new Game(document.createElement("canvas"));
   assert(!progressionGame.selectLevel(2), "Level 2 remains locked before the Level 1 chart is complete");
   progressionGame.scene = "voyage";

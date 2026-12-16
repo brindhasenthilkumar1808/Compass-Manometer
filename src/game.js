@@ -56,6 +56,11 @@ export class Game {
       (x, y) => isStormBlocked(this.storms, x, y),
     );
     window.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && (this.scene === "voyage" || this.scene === "paused")) {
+        event.preventDefault();
+        this.togglePause();
+        return;
+      }
       if (this.scene !== "voyage") return;
       if (event.key === "Tab" && this.rigs.length > 1) {
         event.preventDefault();
@@ -94,12 +99,32 @@ export class Game {
     this.canvas.focus();
     this.audio.startAmbience();
     this.audio.play("start");
+    this.onSceneChange?.(this.scene);
   }
 
   restart() {
     this.scene = "title";
     this.navigation.setActive(false);
+    this.audio.stopAmbience();
     this.resetRun();
+    this.onSceneChange?.(this.scene);
+  }
+
+  togglePause() {
+    if (this.scene === "voyage") {
+      this.scene = "paused";
+      this.navigation.setActive(false);
+      this.needleKeys.clear();
+      this.audio.stopAmbience();
+    } else if (this.scene === "paused") {
+      this.scene = "voyage";
+      this.navigation.setActive(true);
+      this.audio.startAmbience();
+    } else {
+      return false;
+    }
+    this.onSceneChange?.(this.scene);
+    return this.scene === "paused";
   }
 
   resetRun() {
@@ -185,7 +210,7 @@ export class Game {
 
   update(delta) {
     this.navigation.update(delta);
-    this.effects.update(delta);
+    if (this.scene !== "paused") this.effects.update(delta);
     if (this.scene === "voyage") {
       updateStormField(this.storms, delta);
       this.timeRemaining = Math.max(0, this.timeRemaining - delta);
@@ -249,6 +274,7 @@ export class Game {
           this.navigation.setActive(false);
           this.needleKeys.clear();
           this.outcome = `${this.level.title} charted in ${this.combo} clean passes.`;
+          this.onSceneChange?.(this.scene);
         } else {
           this.progressDelay = 1.4;
         }
@@ -262,6 +288,8 @@ export class Game {
     this.navigation.setActive(false);
     this.needleKeys.clear();
     this.draggingNeedle = false;
+    this.audio.stopAmbience();
+    this.onSceneChange?.(this.scene);
   }
 
   isDialPoint(point) {
@@ -336,7 +364,29 @@ export class Game {
     });
     if (this.scene === "voyage") this.drawTutorial(context);
     if (this.scene === "failed") this.drawOutcome(context);
+    if (this.scene === "paused") this.drawPause(context);
     if (this.scene === "level-clear") this.drawLevelClear(context);
+  }
+
+  drawPause(context) {
+    context.save();
+    context.fillStyle = "rgba(8, 24, 31, 0.8)";
+    context.beginPath();
+    context.roundRect(430, 270, 420, 160, 12);
+    context.fill();
+    context.strokeStyle = "rgba(215, 173, 98, 0.7)";
+    context.stroke();
+    context.fillStyle = "#d9b66f";
+    context.font = "500 12px 'DM Mono', monospace";
+    context.textAlign = "center";
+    context.fillText("PASSAGE PAUSED", 640, 326);
+    context.fillStyle = "#f0e7d2";
+    context.font = "18px 'Playfair Display', Georgia, serif";
+    context.fillText("The tide will wait.", 640, 365);
+    context.fillStyle = "rgba(233, 225, 203, 0.72)";
+    context.font = "11px 'DM Mono', monospace";
+    context.fillText("RESUME BUTTON OR ESC TO CONTINUE", 640, 402);
+    context.restore();
   }
 
   drawTutorial(context) {

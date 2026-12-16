@@ -28,6 +28,19 @@ if (networkButton) {
   };
   networkButton.addEventListener("click", () => game.toggleCrossLink());
 }
+const pauseButton = document.querySelector("#pause-button");
+const instantRestartButton = document.querySelector("#instant-restart-button");
+game.onSceneChange = (scene) => {
+  const active = ["voyage", "paused", "failed", "level-clear"].includes(scene);
+  if (pauseButton) {
+    pauseButton.disabled = scene !== "voyage" && scene !== "paused";
+    pauseButton.textContent = scene === "paused" ? "Resume" : "Pause";
+  }
+  if (instantRestartButton) instantRestartButton.disabled = !active;
+  if (networkButton) networkButton.disabled = !game.crossLink || scene !== "voyage";
+};
+if (pauseButton) pauseButton.addEventListener("click", () => game.togglePause());
+if (instantRestartButton) instantRestartButton.addEventListener("click", () => game.beginVoyage());
 const levelTwoButton = document.querySelector("#level-two-button");
 if (levelTwoButton) {
   game.onProgressionChange = (isUnlocked) => {

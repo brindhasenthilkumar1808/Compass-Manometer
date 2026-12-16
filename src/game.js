@@ -8,6 +8,7 @@ import { updateRigStability } from "./stability.js";
 import { getPressureWarning } from "./warnings.js";
 import { updateTankDamage } from "./damage.js";
 import { createStormField, drawStormField, isStormBlocked, updateStormField } from "./storms.js";
+import { getTutorialPrompt } from "./tutorial.js";
 
 export class Game {
   constructor(canvas) {
@@ -24,6 +25,7 @@ export class Game {
     this.rig = createRig("A", 744, 156, 72, 26);
     this.network = createTankNetwork(this.rig);
     this.storms = createStormField();
+    this.tutorialPrompt = getTutorialPrompt(this.player, this.rig);
     this.timeRemaining = 150;
     this.timeExpired = false;
     this.combo = 0;
@@ -99,6 +101,7 @@ export class Game {
       }
       const stability = updateRigStability(this.rig, delta);
       this.rig.warning = getPressureWarning(this.rig);
+      this.tutorialPrompt = getTutorialPrompt(this.player, this.rig);
       this.rewardFlash = Math.max(0, this.rewardFlash - delta);
       if (stability.completed && !this.rig.rewarded) {
         this.rig.rewarded = true;
@@ -169,7 +172,28 @@ export class Game {
     context.fillText("SAIL  WASD / ARROWS  ·  NEEDLE  Q / E OR DRAG", 36, 42);
     this.drawTimer(context);
     this.drawCombo(context);
+    if (this.scene === "voyage") this.drawTutorial(context);
     if (this.scene === "failed") this.drawOutcome(context);
+  }
+
+  drawTutorial(context) {
+    const { title, detail } = this.tutorialPrompt;
+    context.save();
+    context.fillStyle = "rgba(12, 31, 39, 0.9)";
+    context.beginPath();
+    context.roundRect(32, 558, 470, 88, 8);
+    context.fill();
+    context.strokeStyle = "rgba(215, 173, 98, 0.46)";
+    context.lineWidth = 1;
+    context.stroke();
+    context.textAlign = "left";
+    context.fillStyle = "#d9b66f";
+    context.font = "500 10px 'DM Mono', monospace";
+    context.fillText(title, 50, 584);
+    context.fillStyle = "#d9e0d1";
+    context.font = "13px 'DM Sans', sans-serif";
+    context.fillText(detail, 50, 609, 430);
+    context.restore();
   }
 
   drawOutcome(context) {

@@ -1,5 +1,5 @@
 import { CanvasEngine, LOGICAL_HEIGHT, LOGICAL_WIDTH } from "./engine.js";
-import { drawChart } from "./chart.js";
+import { drawChart, drawSplitLaneChart } from "./chart.js";
 import { NavigationInput } from "./input.js";
 import { createRig, drawManometer } from "./manometer.js";
 import { equalizePressure } from "./physics.js";
@@ -9,7 +9,7 @@ import { getPressureWarning } from "./warnings.js";
 import { updateTankDamage } from "./damage.js";
 import { createStormField, drawStormField, isStormBlocked, updateStormField } from "./storms.js";
 import { getTutorialPrompt } from "./tutorial.js";
-import { LEVEL_ONE } from "./levels.js";
+import { LEVEL_ONE, LEVEL_TWO } from "./levels.js";
 
 export class Game {
   constructor(canvas) {
@@ -22,6 +22,10 @@ export class Game {
 
     this.scene = "title";
     this.player = { x: 138, y: 481, heading: -0.5 };
+    this.selectedLevel = LEVEL_ONE;
+    this.level = this.selectedLevel;
+    this.levelOneComplete = false;
+    this.levelTwoUnlocked = false;
     this.rig = createRig("A", 744, 156, 72, 26);
     this.network = createTankNetwork(this.rig);
     this.storms = createStormField();
@@ -68,7 +72,7 @@ export class Game {
   }
 
   resetRun() {
-    this.level = LEVEL_ONE;
+    this.level = this.selectedLevel;
     this.stageIndex = 0;
     this.loadLevelStage();
     this.storms = createStormField();
@@ -83,6 +87,14 @@ export class Game {
     this.player.x = 138;
     this.player.y = 481;
     this.player.heading = -0.5;
+  }
+
+  selectLevel(id) {
+    if (this.scene === "voyage" || this.scene === "failed") return false;
+    if (id === 2 && !this.levelTwoUnlocked) return false;
+    this.selectedLevel = id === 2 ? LEVEL_TWO : LEVEL_ONE;
+    this.level = this.selectedLevel;
+    return true;
   }
 
   loadLevelStage() {
@@ -136,6 +148,7 @@ export class Game {
         this.stageIndex += 1;
         if (this.stageIndex >= this.level.waves.length) {
           this.scene = "level-clear";
+          if (this.level.id === 1) this.levelOneComplete = true;
           this.navigation.setActive(false);
           this.needleKeys.clear();
           this.outcome = `${this.level.title} charted in ${this.combo} clean passes.`;
@@ -196,7 +209,7 @@ export class Game {
     }
 
     const { context } = this;
-    drawChart(context);
+    this.drawCurrentChart(context);
     drawStormField(context, this.storms);
     drawManometer(context, this.rig);
     this.drawPlayer(context);
@@ -340,7 +353,7 @@ export class Game {
     const centerX = LOGICAL_WIDTH / 2;
     const centerY = LOGICAL_HEIGHT / 2;
 
-    drawChart(context);
+    this.drawCurrentChart(context);
 
     context.strokeStyle = "rgba(215, 173, 98, 0.55)";
     context.lineWidth = 2;
@@ -362,5 +375,13 @@ export class Game {
     context.fillStyle = "rgba(233, 225, 203, 0.72)";
     context.font = "18px 'DM Sans', sans-serif";
     context.fillText("A pressure-balancing voyage through uncharted waters", centerX, centerY + 160);
+  }
+
+  drawCurrentChart(context) {
+    if (this.level.id === 2) {
+      drawSplitLaneChart(context);
+      return;
+    }
+    drawChart(context);
   }
 }

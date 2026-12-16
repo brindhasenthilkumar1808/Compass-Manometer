@@ -101,3 +101,41 @@ export function drawChart(context) {
   context.fillText("W", 1004, 411);
   context.restore();
 }
+
+export function drawSplitLaneChart(context) {
+  drawChart(context);
+  context.save();
+  context.lineWidth = 3;
+  context.setLineDash([10, 8]);
+
+  context.strokeStyle = "rgba(227, 181, 107, 0.62)";
+  context.beginPath();
+  context.moveTo(132, 304);
+  context.bezierCurveTo(320, 190, 426, 326, 586, 246);
+  context.bezierCurveTo(704, 186, 838, 292, 1008, 205);
+  context.stroke();
+
+  context.strokeStyle = "rgba(108, 190, 179, 0.68)";
+  context.beginPath();
+  context.moveTo(132, 518);
+  context.bezierCurveTo(322, 623, 432, 474, 586, 548);
+  context.bezierCurveTo(733, 616, 858, 492, 1008, 570);
+  context.stroke();
+  context.setLineDash([]);
+
+  for (const [x, y, color, label] of [
+    [132, 304, "#e3b56b", "NORTH"],
+    [132, 518, "#6cbeb3", "SOUTH"],
+    [1008, 205, "#e3b56b", "B"],
+    [1008, 570, "#6cbeb3", "C"],
+  ]) {
+    context.fillStyle = color;
+    context.beginPath();
+    context.arc(x, y, 7, 0, Math.PI * 2);
+    context.fill();
+    context.font = "500 9px 'DM Mono', monospace";
+    context.textAlign = "center";
+    context.fillText(label, x, y - 16);
+  }
+  context.restore();
+}

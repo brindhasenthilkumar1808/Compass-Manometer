@@ -11,3 +11,19 @@ game.start();
 
 document.querySelector("#start-button")?.addEventListener("click", () => game.beginVoyage());
 document.querySelector("#restart-button")?.addEventListener("click", () => game.restart());
+document.querySelector("#level-one-button")?.addEventListener("click", () => {
+  if (game.selectLevel(1)) {
+    document.querySelector("#level-one-button")?.classList.add("selected");
+    document.querySelector("#level-one-button")?.setAttribute("aria-pressed", "true");
+    document.querySelector("#level-two-button")?.classList.remove("selected");
+    document.querySelector("#level-two-button")?.setAttribute("aria-pressed", "false");
+  }
+});
+document.querySelector("#level-two-button")?.addEventListener("click", () => {
+  if (game.selectLevel(2)) {
+    document.querySelector("#level-two-button")?.classList.add("selected");
+    document.querySelector("#level-two-button")?.setAttribute("aria-pressed", "true");
+    document.querySelector("#level-one-button")?.classList.remove("selected");
+    document.querySelector("#level-one-button")?.setAttribute("aria-pressed", "false");
+  }
+});

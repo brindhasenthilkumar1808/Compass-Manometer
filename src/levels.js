@@ -9,3 +9,18 @@ export const LEVEL_ONE = Object.freeze({
     { left: 84, right: 36, needle: 1.2 },
   ],
 });
+
+export const LEVEL_TWO = Object.freeze({
+  id: 2,
+  title: "Twin Currents",
+  timeLimit: 118,
+  tolerance: 2,
+  waves: [
+    { left: 86, right: 28, needle: 1.7 },
+    { left: 24, right: 82, needle: 1.3 },
+  ],
+  targets: [
+    { id: "B", left: 86, right: 28, needle: 1.7, x: 810, y: 145 },
+    { id: "C", left: 24, right: 82, needle: 1.3, x: 810, y: 495 },
+  ],
+});

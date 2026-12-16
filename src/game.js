@@ -1,5 +1,6 @@
 import { CanvasEngine, LOGICAL_HEIGHT, LOGICAL_WIDTH } from "./engine.js";
 import { drawChart } from "./chart.js";
+import { NavigationInput } from "./input.js";
 
 export class Game {
   constructor(canvas) {
@@ -12,6 +13,8 @@ export class Game {
 
     this.engine = new CanvasEngine(canvas, this);
     this.scene = "title";
+    this.player = { x: 138, y: 481, heading: -0.5 };
+    this.navigation = new NavigationInput(canvas, this.player);
   }
 
   start() {
@@ -20,13 +23,20 @@ export class Game {
 
   beginVoyage() {
     this.scene = "voyage";
+    this.navigation.setActive(true);
+    this.canvas.focus();
   }
 
   restart() {
     this.scene = "title";
+    this.navigation.setActive(false);
+    this.player.x = 138;
+    this.player.y = 481;
   }
 
-  update() {}
+  update(delta) {
+    this.navigation.update(delta);
+  }
 
   render() {
     if (this.scene === "title") {
@@ -36,10 +46,37 @@ export class Game {
 
     const { context } = this;
     drawChart(context);
+    this.drawPlayer(context);
     context.fillStyle = "#f0e7d2";
-    context.font = "600 34px 'Playfair Display', Georgia, serif";
-    context.textAlign = "center";
-    context.fillText("The voyage begins", LOGICAL_WIDTH / 2, LOGICAL_HEIGHT / 2);
+    context.font = "500 14px 'DM Mono', monospace";
+    context.textAlign = "left";
+    context.fillText("NAVIGATE  ·  WASD / ARROWS OR CLICK A DESTINATION", 36, 42);
+  }
+
+  drawPlayer(context) {
+    context.save();
+    context.translate(this.player.x, this.player.y);
+    context.rotate(this.player.heading);
+    context.fillStyle = "#e7c780";
+    context.strokeStyle = "#473c2b";
+    context.lineWidth = 2;
+    context.beginPath();
+    context.moveTo(15, 0);
+    context.lineTo(-9, -8);
+    context.lineTo(-5, 0);
+    context.lineTo(-9, 8);
+    context.closePath();
+    context.fill();
+    context.stroke();
+    context.restore();
+
+    context.save();
+    context.strokeStyle = "rgba(231, 199, 128, 0.6)";
+    context.setLineDash([3, 5]);
+    context.beginPath();
+    context.arc(this.player.x, this.player.y, 22, 0, Math.PI * 2);
+    context.stroke();
+    context.restore();
   }
 
   renderOpeningChart() {

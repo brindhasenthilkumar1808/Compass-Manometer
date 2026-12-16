@@ -1,0 +1,122 @@
+@import url("https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@600;700&display=swap");
+
+:root {
+  color-scheme: dark;
+  font-family: "DM Sans", sans-serif;
+  color: #e9e1cb;
+  background: #0c202a;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  min-width: 320px;
+  min-height: 100vh;
+  margin: 0;
+  background:
+    radial-gradient(ellipse at 50% 40%, rgba(32, 71, 78, 0.42), transparent 62%),
+    #0c202a;
+}
+
+button {
+  font: inherit;
+}
+
+.app-shell {
+  width: min(100% - 48px, 1440px);
+  margin: 0 auto;
+  padding: 22px 0 18px;
+}
+
+.masthead,
+.brand,
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.masthead {
+  min-height: 54px;
+  margin-bottom: 16px;
+}
+
+.brand {
+  justify-content: flex-start;
+  gap: 12px;
+  color: #e9e1cb;
+  font-family: "DM Mono", monospace;
+  font-size: 13px;
+  letter-spacing: 0.14em;
+  text-decoration: none;
+}
+
+.brand strong {
+  color: #d7ad62;
+  font-weight: 500;
+}
+
+.brand-mark {
+  color: #d7ad62;
+  font-size: 24px;
+}
+
+.edition,
+.footer {
+  color: #93a6a0;
+  font-family: "DM Mono", monospace;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+}
+
+.edition span {
+  padding: 0 7px;
+  color: #d7ad62;
+}
+
+.game-frame {
+  overflow: hidden;
+  border: 1px solid rgba(215, 173, 98, 0.4);
+  border-radius: 10px;
+  background: #102c3a;
+  box-shadow: 0 22px 80px rgba(0, 0, 0, 0.3);
+}
+
+#game-canvas {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+}
+
+.footer {
+  padding: 15px 3px 0;
+  font-size: 9px;
+}
+
+@media (max-width: 640px) {
+  .app-shell {
+    width: min(100% - 24px, 1440px);
+    padding-top: 12px;
+  }
+
+  .masthead {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+
+  .edition {
+    margin: 0 0 5px 35px;
+    font-size: 8px;
+  }
+
+  .footer {
+    font-size: 7px;
+  }
+}

@@ -3,7 +3,7 @@ import { drawChart, drawSplitLaneChart } from "./chart.js";
 import { NavigationInput } from "./input.js";
 import { createRig, drawManometer } from "./manometer.js";
 import { equalizePressure } from "./physics.js";
-import { createTankNetwork } from "./network.js";
+import { createCrossLink, createTankNetwork, stepCrossLink } from "./network.js";
 import { updateRigStability } from "./stability.js";
 import { getPressureWarning } from "./warnings.js";
 import { updateTankDamage } from "./damage.js";
@@ -54,6 +54,11 @@ export class Game {
       }
       if (["1", "2"].includes(event.key) && this.rigs.length > Number(event.key) - 1) {
         this.selectRig(Number(event.key) - 1);
+        return;
+      }
+      if (event.key.toLowerCase() === "x" && this.crossLink) {
+        event.preventDefault();
+        this.toggleCrossLink();
         return;
       }
       if (!["q", "e"].includes(event.key.toLowerCase())) return;
@@ -124,10 +129,19 @@ export class Game {
       this.rigs = [rig];
     }
     this.networks = this.rigs.map((rig) => createTankNetwork(rig));
+    this.crossLink = createCrossLink(this.rigs);
     this.selectedRigIndex = 0;
     this.syncSelectedRig();
     this.passRewarded = false;
+    this.onNetworkLinkChange?.(this.crossLink?.valveOpen || false, Boolean(this.crossLink));
     this.tutorialPrompt = getTutorialPrompt(this.player, this.rig);
+  }
+
+  toggleCrossLink() {
+    if (!this.crossLink || this.scene !== "voyage") return false;
+    this.crossLink.valveOpen = !this.crossLink.valveOpen;
+    this.onNetworkLinkChange?.(this.crossLink.valveOpen, true);
+    return true;
   }
 
   syncSelectedRig() {
@@ -169,6 +183,7 @@ export class Game {
         return;
       }
 
+      stepCrossLink(this.crossLink, delta);
       for (let index = 0; index < this.rigs.length; index += 1) {
         const rig = this.rigs[index];
         equalizePressure(this.networks[index], rig, delta);
@@ -261,7 +276,7 @@ export class Game {
     context.textAlign = "left";
     context.fillText(
       this.rigs.length > 1
-        ? "SAIL  WASD / ARROWS  ·  SELECT RIG  TAB / 1 / 2  ·  NEEDLE  Q / E"
+        ? `SAIL WASD / ARROWS  ·  SELECT RIG TAB / 1 / 2  ·  CROSS-LINK X ${this.crossLink?.valveOpen ? "OPEN" : "CLOSED"}`
         : "SAIL  WASD / ARROWS  ·  NEEDLE  Q / E OR DRAG",
       36,
       42,

@@ -16,3 +16,22 @@ export function linkedPressureDifference(network) {
   const link = network.links.find((candidate) => candidate.valveOpen);
   return link ? Math.abs(link.from.pressure - link.to.pressure) : 0;
 }
+
+export function createCrossLink(rigs) {
+  if (rigs.length < 2) return null;
+  return {
+    from: rigs[0].tanks.right,
+    to: rigs[1].tanks.left,
+    valveOpen: false,
+    flowRate: 4,
+  };
+}
+
+export function stepCrossLink(link, delta) {
+  if (!link || !link.valveOpen) return 0;
+  const difference = link.from.pressure - link.to.pressure;
+  const transfer = Math.sign(difference) * Math.min(Math.abs(difference) / 2, link.flowRate * delta);
+  link.from.pressure -= transfer;
+  link.to.pressure += transfer;
+  return transfer;
+}

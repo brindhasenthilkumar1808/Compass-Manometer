@@ -1,4 +1,5 @@
 import { updateTankDamage } from "../src/damage.js";
+import { createCrossLink, stepCrossLink } from "../src/network.js";
 import { equalizePressure, pressureDifference } from "../src/physics.js";
 import { updateRigStability } from "../src/stability.js";
 import { createStormField, isStormBlocked } from "../src/storms.js";
@@ -75,6 +76,19 @@ try {
   game.update(0.9);
   assert(game.combo === 1, "a completed Level 1 pass increments the combo");
   assert(game.timeRemaining > timeBeforePass, "a clean Level 1 pass extends the countdown");
+
+  const crossLinkedRigs = [createTestRig(70, 30), createTestRig(20, 80)];
+  const crossLink = createCrossLink(crossLinkedRigs);
+  const linkedTotal = crossLink.from.pressure + crossLink.to.pressure;
+  stepCrossLink(crossLink, 1);
+  assert(crossLink.from.pressure === 30, "closed cross-link keeps reservoirs isolated");
+  crossLink.valveOpen = true;
+  stepCrossLink(crossLink, 1);
+  assert(crossLink.from.pressure < 30, "open cross-link transfers pressure between lanes");
+  assert(
+    Math.abs(crossLink.from.pressure + crossLink.to.pressure - linkedTotal) < 0.001,
+    "cross-lane transfer conserves pressure",
+  );
 
   const dualGame = new Game(document.createElement("canvas"));
   dualGame.levelTwoUnlocked = true;

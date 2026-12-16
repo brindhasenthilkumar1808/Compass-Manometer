@@ -11,6 +11,15 @@ game.start();
 
 document.querySelector("#start-button")?.addEventListener("click", () => game.beginVoyage());
 document.querySelector("#restart-button")?.addEventListener("click", () => game.restart());
+const networkButton = document.querySelector("#network-button");
+if (networkButton) {
+  game.onNetworkLinkChange = (isOpen, isAvailable) => {
+    networkButton.disabled = !isAvailable || game.scene !== "voyage";
+    networkButton.setAttribute("aria-pressed", String(isOpen));
+    networkButton.textContent = `Cross-link ${isOpen ? "open" : "closed"}`;
+  };
+  networkButton.addEventListener("click", () => game.toggleCrossLink());
+}
 document.querySelector("#level-one-button")?.addEventListener("click", () => {
   if (game.selectLevel(1)) {
     document.querySelector("#level-one-button")?.classList.add("selected");
